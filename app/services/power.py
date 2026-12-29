@@ -362,7 +362,7 @@ def _parse_hybrid_nasa_solar_stats(payload: Any) -> dict[str, float]:
         "avg_temp": avg_temp,
         "min_temp": min(temperature_values),
         "max_temp": max(temperature_values),
-        **dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun)),
+        **dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun, strict=False)),
     }
 
 
@@ -523,7 +523,7 @@ def assign_users(df, total_potential_users):
 
     remaining = round(total_potential_users)
 
-    for cost, grp in df.groupby("cost_per_passing", sort=False):
+    for _cost, grp in df.groupby("cost_per_passing", sort=False):
         idx = grp.index
         capacities = grp["users_supported"].to_numpy()
         tier_capacity = capacities.sum()
@@ -695,7 +695,7 @@ async def power_model(
         daily_load_watt_hours = power_required * 24
         for year in range(system_life):
             yearly_derating = (1 - solar_derating) ** year
-            for irradiance_kwh_m2_day, days_in_month in zip(monthly_sun, MONTH_DAYS):
+            for irradiance_kwh_m2_day, days_in_month in zip(monthly_sun, MONTH_DAYS, strict=False):
                 solar_watt_hours = (
                     panels_needed_m2
                     * irradiance_kwh_m2_day

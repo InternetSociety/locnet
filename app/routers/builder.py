@@ -32,7 +32,7 @@ async def modeler_logic(
     except HTTPException:
         raise
     except GeospatialConfigurationError as e:
-        raise HTTPException(status_code=503, detail=str(e))
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except GeospatialServiceError as e:
         logging.error("Geospatial API failure: %s", e)
         raise HTTPException(
@@ -41,10 +41,10 @@ async def modeler_logic(
         ) from e
     except ValueError as e:
         logging.error(f"{e}")
-        raise HTTPException(status_code=400, detail=str(e))
-    except Exception:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+    except Exception as exc:
         logging.exception("Error in modeler function")
-        raise HTTPException(status_code=500, detail="Internal server error")
+        raise HTTPException(status_code=500, detail="Internal server error") from exc
 
 
 @router.post(
@@ -64,7 +64,10 @@ async def validate_model_input(input_data: BuilderInput) -> BuilderInput:
 @router.post(
     "/api/modeler",
     summary="Network Modelling Function (JSON)",
-    description="This endpoint accepts a JSON structure containing the user's input parameters and returns the results as JSON",
+    description=(
+        "This endpoint accepts a JSON structure containing the user's input parameters "
+        "and returns the results as JSON"
+    ),
     response_model=ModelerAPIOutput,
     tags=["API POST Endpoints"],
     include_in_schema=True,

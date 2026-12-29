@@ -67,12 +67,13 @@ def nasa_payload(
                 12.07,
                 14.47,
             ),
+            strict=False,
         )
     )
     temperatures["ANN"] = annual_temperature
-    irradiance = dict(zip(MONTHS, irradiance_values))
+    irradiance = dict(zip(MONTHS, irradiance_values, strict=False))
     irradiance["ANN"] = sum(irradiance_values) / len(irradiance_values)
-    no_sun_days = dict(zip(MONTHS, no_sun_values))
+    no_sun_days = dict(zip(MONTHS, no_sun_values, strict=False))
     no_sun_days["ANN"] = -999.0
     return {
         "properties": {
@@ -95,7 +96,7 @@ def solar_stats(monthly_sun=None, no_sun_available=True):
         "max_temp": 16.41,
     }
     if monthly_sun is not None:
-        stats.update(dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun)))
+        stats.update(dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun, strict=False)))
     return stats
 
 

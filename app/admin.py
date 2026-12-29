@@ -42,12 +42,12 @@ async def run_command(arguments: argparse.Namespace) -> None:
         else:
             await remove_user(arguments.email)
             print(f"Removed user {arguments.email.lower()}")
-    except EmailAlreadyExists:
-        raise SystemExit("A user with that email already exists")
-    except UserNotFound:
-        raise SystemExit("User not found")
-    except LifecycleOperationProhibited:
-        raise SystemExit("The last active administrator cannot be removed")
+    except EmailAlreadyExists as exc:
+        raise SystemExit("A user with that email already exists") from exc
+    except UserNotFound as exc:
+        raise SystemExit("User not found") from exc
+    except LifecycleOperationProhibited as exc:
+        raise SystemExit("The last active administrator cannot be removed") from exc
     finally:
         await engine.dispose()
 

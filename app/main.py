@@ -176,9 +176,9 @@ async def get_spa(
         if settings.csrf_cookie_name not in request.cookies:
             set_csrf_cookie(response, csrf_token)
         return response
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load application data")
-        raise HTTPException(status_code=500, detail="Failed to load application data")
+        raise HTTPException(status_code=500, detail="Failed to load application data") from exc
 
 
 @ui_router.get("/app", include_in_schema=False)
@@ -231,9 +231,9 @@ async def documentation_page(
                 "documentation_content": documentation_content,
             },
         )
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load documentation")
-        raise HTTPException(status_code=500, detail="Failed to load documentation")
+        raise HTTPException(status_code=500, detail="Failed to load documentation") from exc
 
 
 @ui_router.get("/qsg", response_class=HTMLResponse, include_in_schema=False)
@@ -262,9 +262,9 @@ async def qsg_page(
                 "qsg_content": qsg_content,
             },
         )
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load Quick Start Guide")
-        raise HTTPException(status_code=500, detail="Failed to load Quick Start Guide")
+        raise HTTPException(status_code=500, detail="Failed to load Quick Start Guide") from exc
 
 
 @ui_router.get("/faq", response_class=HTMLResponse, include_in_schema=False)
@@ -293,9 +293,9 @@ async def faq_page(
                 "faq_content": faq_content,
             },
         )
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load FAQ")
-        raise HTTPException(status_code=500, detail="Failed to load FAQ")
+        raise HTTPException(status_code=500, detail="Failed to load FAQ") from exc
 
 
 @ui_router.get("/health", include_in_schema=False)
@@ -332,7 +332,7 @@ async def api_documentation(request: Request, current_user: CurrentSessionUser):
         '<button type="submit" style="background:#fff;border:1px solid #ccc;border-radius:4px;'
         'padding:.5em .75em;cursor:pointer">Sign out</button></form></nav>'
     )
-    body = swagger.body.decode("utf-8").replace("<body>", f"<body>{navigation}", 1)
+    body = bytes(swagger.body).decode("utf-8").replace("<body>", f"<body>{navigation}", 1)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 

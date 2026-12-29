@@ -405,7 +405,9 @@ def get_dcba_table(
         {"title": "Number of users", "data": "cba_nu"},
         {"title": "GB per month demand (100% takeup)", "data": "cba_gbm"},
         {
-            "title": "Monthly capex economic cost (including power and after subsidy) per decision maker",
+            "title": (
+                "Monthly capex economic cost (including power and after subsidy) per decision maker"
+            ),
             "data": "cba_mcec",
         },
         {
