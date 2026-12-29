@@ -143,12 +143,7 @@ class UserService:
 
     async def authenticate_api_token(self, token: str) -> User:
         user = await self.repository.get_by_bearer_token_hash(self.token_hash(token))
-        if (
-            user is None
-            or not user.is_active
-            or user.is_admin
-            or not user.api_access_enabled
-        ):
+        if user is None or not user.is_active or user.is_admin or not user.api_access_enabled:
             raise InvalidCredentials
         return user
 

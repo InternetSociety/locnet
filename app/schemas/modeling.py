@@ -50,6 +50,7 @@ class DefaultsDetail(BaseModel):
     seq: int
     no_default: Optional[bool] = Field(default=None, alias="noDefault")
 
+
 class InputData(BaseModel):
     x: float
     y: float
@@ -131,7 +132,7 @@ class BuilderInput(BaseModel):
     iso_3: str
     labour_cost: float
     lang: Optional[str] = Field(default="en")  # Optional language with default "en"
-    locations: List['LocationData']
+    locations: List["LocationData"]
     mains_power_cost_kwh: float
     mains_power_installation_cost: float
     power_hybrid_hours: int
@@ -179,18 +180,14 @@ class BuilderInput(BaseModel):
     inflation: float
     power_offgrid_hours: Optional[float] = Field(default=96)
     provider_type: Optional[str] = Field(default="provider_community")
-    existing_ue_above_med: Optional[float] = Field(default=.30)
-    existing_ue_below_med: Optional[float] = Field(default=.1)
+    existing_ue_above_med: Optional[float] = Field(default=0.30)
+    existing_ue_below_med: Optional[float] = Field(default=0.1)
 
     @model_validator(mode="after")
     def derive_location_aggregates(self):
         """Legacy submitted aggregate values never override location data."""
-        self.area_sqkm = round(
-            sum(pi * location.radius ** 2 for location in self.locations), 2
-        )
-        self.households_total = sum(
-            location.households or 0 for location in self.locations
-        )
+        self.area_sqkm = round(sum(pi * location.radius**2 for location in self.locations), 2)
+        self.households_total = sum(location.households or 0 for location in self.locations)
         return self
 
 

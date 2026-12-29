@@ -56,9 +56,7 @@ class DatabaseRepositoryTests(unittest.IsolatedAsyncioTestCase):
                 )
             )
             await connection.execute(
-                text(
-                    "INSERT INTO Countries (name, iso_3) VALUES ('New Zealand', 'NZL')"
-                )
+                text("INSERT INTO Countries (name, iso_3) VALUES ('New Zealand', 'NZL')")
             )
 
         self.session = AsyncSession(self.engine, expire_on_commit=False)
@@ -101,9 +99,7 @@ class DatabaseRepositoryTests(unittest.IsolatedAsyncioTestCase):
             },
         )
 
-        rows = await self.repository.fetch_all(
-            "SELECT latitude, longitude FROM Solar_cache"
-        )
+        rows = await self.repository.fetch_all("SELECT latitude, longitude FROM Solar_cache")
         self.assertEqual(len(rows), 1)
         self.assertEqual(float(rows[0]["latitude"]), -41.29)
         self.assertEqual(float(rows[0]["longitude"]), 174.78)

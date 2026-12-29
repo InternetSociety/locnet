@@ -198,9 +198,7 @@ class GeospatialClientContractTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(population, 456.5)
 
         viewshed_request, viewshed_body = requests[0]
-        self.assertEqual(
-            viewshed_request.headers["Authorization"], "Bearer glo-token"
-        )
+        self.assertEqual(viewshed_request.headers["Authorization"], "Bearer glo-token")
         self.assertEqual(
             json.loads(viewshed_body),
             {
@@ -212,16 +210,12 @@ class GeospatialClientContractTests(unittest.IsolatedAsyncioTestCase):
         )
 
         land_cover_request, land_cover_body = requests[1]
-        self.assertEqual(
-            land_cover_request.headers["Authorization"], "Bearer esa-token"
-        )
+        self.assertEqual(land_cover_request.headers["Authorization"], "Bearer esa-token")
         self.assertIn(b'name="geojson_file"', land_cover_body)
         self.assertIn(b"coverage.geojson", land_cover_body)
 
         population_request, population_body = requests[2]
-        self.assertEqual(
-            population_request.headers["Authorization"], "Bearer pop-token"
-        )
+        self.assertEqual(population_request.headers["Authorization"], "Bearer pop-token")
         self.assertEqual(population_request.url.params["iso3"], "NZL")
         self.assertIn(b'name="geojson_file"', population_body)
 

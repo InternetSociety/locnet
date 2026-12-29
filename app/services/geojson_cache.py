@@ -47,7 +47,7 @@ class GeoJSONCache:
                 raise ValueError("cached GeoJSON is not an object")
         except FileNotFoundError:
             return None
-        except (OSError, ValueError):
+        except OSError, ValueError:
             logging.warning("Discarding unreadable GeoJSON cache entry %s", path)
             try:
                 path.unlink(missing_ok=True)

@@ -29,7 +29,9 @@ async def get_languages(repository: DataRepository):
     # Adding languages to the app requires both an additional column in the text table, and setting
     # the comment to active in the iso_639_3 for the cooresponding language code.
     query_name = "languages"
-    sql_query = "select part1 as lang, ref_name as lang_name from iso_639_3 where comment == 'active'"
+    sql_query = (
+        "select part1 as lang, ref_name as lang_name from iso_639_3 where comment == 'active'"
+    )
 
     # Fetch Data
     try:
@@ -139,6 +141,7 @@ async def get_terrain(repository: DataRepository):
     except Exception as e:
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
 
+
 async def get_power(repository: DataRepository):
     query_name = "power"
     sql_query = "SELECT element, description FROM power"
@@ -149,6 +152,7 @@ async def get_power(repository: DataRepository):
         return data
     except Exception as e:
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
+
 
 async def get_vegetation(repository: DataRepository):
     query_name = "vegetation"
@@ -308,7 +312,7 @@ async def get_non_users(repository: DataRepository, iso_3):
     query_name = "get_non_users"
     age_cats = [7, 71, 61, 65, 74, 70, 59]
     sql_query = f"""
-    SELECT Location, SUM(CASE WHEN AgeId IN ({', '.join(map(str, age_cats))}) THEN Value ELSE 0 END) * 100.0 / SUM(Value) AS non_users
+    SELECT Location, SUM(CASE WHEN AgeId IN ({", ".join(map(str, age_cats))}) THEN Value ELSE 0 END) * 100.0 / SUM(Value) AS non_users
     FROM unpop_2024
     WHERE iso_3 = :iso_3
     GROUP BY Location
@@ -396,6 +400,7 @@ async def get_inflation(repository: DataRepository, iso_3):
     except Exception as e:
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
 
+
 async def get_labour_share(repository: DataRepository, iso_code):
     query_name = "get_labour_share"
     sql_query = f"""
@@ -438,8 +443,6 @@ async def get_corp_tax(repository: DataRepository, iso_3):
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
 
 
-
-
 async def get_pop_growth_rate(repository: DataRepository, iso_3):
     query_name = "get_pop_growth_rate"
     sql_query = f"""
@@ -474,7 +477,9 @@ async def get_power_price(repository: DataRepository, iso_3):
         data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
         # Ensure data is not empty and extract the first non_users field
         if data and data[0].get("power_price") is not None:
-            theData = round((data[0]["power_price"])/100, 1)  # Return only the power price in dollars
+            theData = round(
+                (data[0]["power_price"]) / 100, 1
+            )  # Return only the power price in dollars
             no_default = False
         else:
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
@@ -491,7 +496,9 @@ async def get_power_install(repository: DataRepository, iso_3):
     sql_query = f"""
     SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014, cy2013, cy2012, cy2011, cy2010, cy2009) AS power_install FROM wb_power_install WHERE iso_3 = :iso_3
     """
-    theData = 285.3  # Default value based on median of WB data available for power installation cost
+    theData = (
+        285.3  # Default value based on median of WB data available for power installation cost
+    )
     no_default = True
     # Fetch Data
     try:
@@ -507,7 +514,7 @@ async def get_power_install(repository: DataRepository, iso_3):
     except Exception as e:
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
 
-    multiplier = theData/300  # Assume it's a third of the cost of a warehouse installation
+    multiplier = theData / 300  # Assume it's a third of the cost of a warehouse installation
     logging.info(f"multiplier is {multiplier}")
     gdp_cap, gdp_no_default = await get_gdp_cap(repository, iso_3)
     logging.info(f"gdp_cap is {gdp_cap}")
@@ -540,7 +547,9 @@ async def get_network_types(repository: DataRepository):
 
 async def get_networks(repository: DataRepository):
     query_name = "networks"
-    sql_query = "SELECT DISTINCT(network_type) from technology where frequency > 0 order by network_type"
+    sql_query = (
+        "SELECT DISTINCT(network_type) from technology where frequency > 0 order by network_type"
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
@@ -550,24 +559,20 @@ async def get_networks(repository: DataRepository):
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
 
 
-async def filter_technologies(repository: DataRepository, data: FrequencyData) -> List[FrequencyResponse]:
+async def filter_technologies(
+    repository: DataRepository, data: FrequencyData
+) -> List[FrequencyResponse]:
     query_name = "filter_technologies"
     if not data.frequencies or not data.technologies:
         return []
     frequency_parameters = {
-        f"frequency_{index}": frequency
-        for index, frequency in enumerate(data.frequencies)
+        f"frequency_{index}": frequency for index, frequency in enumerate(data.frequencies)
     }
     technology_parameters = {
-        f"technology_{index}": technology
-        for index, technology in enumerate(data.technologies)
+        f"technology_{index}": technology for index, technology in enumerate(data.technologies)
     }
-    frequency_placeholders = ", ".join(
-        f":{name}" for name in frequency_parameters
-    )
-    technology_placeholders = ", ".join(
-        f":{name}" for name in technology_parameters
-    )
+    frequency_placeholders = ", ".join(f":{name}" for name in frequency_parameters)
+    technology_placeholders = ", ".join(f":{name}" for name in technology_parameters)
     sql_query = (
         "SELECT frequency, network_type FROM technology "
         f"WHERE frequency IN ({frequency_placeholders}) "
@@ -581,7 +586,10 @@ async def filter_technologies(repository: DataRepository, data: FrequencyData) -
         )
         for record in records:
             grouped_data[record["frequency"]].append(record["network_type"])
-        return [FrequencyResponse(frequency=freq, network_types=types) for freq, types in grouped_data.items()]
+        return [
+            FrequencyResponse(frequency=freq, network_types=types)
+            for freq, types in grouped_data.items()
+        ]
     except Exception as e:
         raise Exception(f"Failed to load {query_name} data: {str(e)}")
 
@@ -611,10 +619,7 @@ def safe_value(val):
 def build_keyed_row(label: str, base_key: str, data_dict: dict) -> dict:
     return {
         "label": label,
-        **{
-            f"y{year}": safe_value(data_dict.get(f"{base_key}_y{year}"))
-            for year in range(1, 11)
-        }
+        **{f"y{year}": safe_value(data_dict.get(f"{base_key}_y{year}")) for year in range(1, 11)},
     }
 
 
@@ -645,12 +650,10 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
     power_price, power_price_no_default = await get_power_price(repository, iso_3)
     power_install, power_install_no_default = await get_power_install(repository, iso_3)
     labour_share, labour_share_no_default = await get_labour_share(repository, iso_code)
-    labour_share_pct = labour_share/100
+    labour_share_pct = labour_share / 100
     hh_income_week = round((gdp_cap * labour_share_pct * hh_size) / 52, 1)
     hh_income_week_no_default = (
-            gdp_cap_no_default
-            and hh_size_no_default
-            and labour_share_no_default
+        gdp_cap_no_default and hh_size_no_default and labour_share_no_default
     )
     paf_facilities_charge = await get_paf_facilities_charge(repository)
     labour_cost = round(((hh_income_week / 80) * 1.5), 1)
@@ -675,7 +678,7 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
         "hh_income_week": (hh_income_week, hh_income_week_no_default),
         "labour_cost": (labour_cost, labour_cost_no_default),
         "paf_usd_hour": (paf_usd_hour, paf_usd_hour_no_default),
-        "inflation": (inflation, inflation_no_default)
+        "inflation": (inflation, inflation_no_default),
     }
     logging.info(f"{updates}")
 

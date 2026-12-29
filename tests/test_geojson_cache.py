@@ -21,9 +21,7 @@ def cached_geojson(marker: str) -> dict:
 
 
 def encoded_size(value: dict) -> int:
-    return len(
-        json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8")
-    )
+    return len(json.dumps(value, separators=(",", ":"), sort_keys=True).encode("utf-8"))
 
 
 class GeoJSONCacheTests(unittest.TestCase):

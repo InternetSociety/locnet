@@ -42,7 +42,7 @@ def _runtime_database_can_be_reinitialised(runtime_path: Path) -> bool:
             if "users" not in table_names:
                 return True
             return connection.execute("SELECT 1 FROM users LIMIT 1").fetchone() is None
-    except (FileNotFoundError, sqlite3.DatabaseError):
+    except FileNotFoundError, sqlite3.DatabaseError:
         return not runtime_path.exists()
 
 

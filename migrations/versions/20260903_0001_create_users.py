@@ -46,8 +46,7 @@ def upgrade() -> None:
             nullable=True,
         ),
         sa.CheckConstraint(
-            "(is_admin = 0) OR "
-            "(api_access_enabled = 0 AND bearer_token_hash IS NULL)",
+            "(is_admin = 0) OR (api_access_enabled = 0 AND bearer_token_hash IS NULL)",
             name="admin_has_no_api_token",
         ),
         sa.CheckConstraint(

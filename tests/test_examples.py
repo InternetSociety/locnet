@@ -13,15 +13,9 @@ class ExampleFilesTests(unittest.TestCase):
     def test_list_example_filenames_returns_sorted_json_files(self):
         with tempfile.TemporaryDirectory() as temp_directory:
             directory = Path(temp_directory)
-            (directory / "philippines_example.json").write_text(
-                "{}", encoding="utf-8"
-            )
-            (directory / "notes.txt").write_text(
-                "not an example", encoding="utf-8"
-            )
-            (directory / "indonesia_example.json").write_text(
-                "{}", encoding="utf-8"
-            )
+            (directory / "philippines_example.json").write_text("{}", encoding="utf-8")
+            (directory / "notes.txt").write_text("not an example", encoding="utf-8")
+            (directory / "indonesia_example.json").write_text("{}", encoding="utf-8")
             (directory / "peru_example.json").write_text("{}", encoding="utf-8")
 
             self.assertEqual(
@@ -45,9 +39,7 @@ class ExampleFilesTests(unittest.TestCase):
 
     def test_household_sizes_must_be_positive(self):
         filename = list_example_filenames(EXAMPLES_DIRECTORY)[0]
-        payload = json.loads(
-            (EXAMPLES_DIRECTORY / filename).read_text(encoding="utf-8")
-        )
+        payload = json.loads((EXAMPLES_DIRECTORY / filename).read_text(encoding="utf-8"))
 
         for invalid_values in (
             {"hh_size": 0},
