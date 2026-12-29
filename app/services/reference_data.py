@@ -1,9 +1,9 @@
 import logging
 import math
 from collections import defaultdict
+
 from app.repositories import DataRepository
 from app.schemas.modeling import FrequencyData, FrequencyResponse
-from typing import List
 
 
 def demand_curve(y, dc_parameter_a, dc_parameter_b):
@@ -336,7 +336,7 @@ async def get_non_users(repository: DataRepository, iso_3):
 async def get_hh_size(repository: DataRepository, iso_code):
     query_name = "get_hh_size"
     iso_code = int(iso_code)
-    sql_query = f"""
+    sql_query = """
     SELECT avg_size FROM un_hh_size WHERE iso_code = :iso_code
     AND ref_date = (SELECT MAX(ref_date) FROM un_hh_size WHERE iso_code = :iso_code)
     """.replace("\n", " ").strip()
@@ -359,7 +359,7 @@ async def get_hh_size(repository: DataRepository, iso_code):
 
 async def get_gdp_cap(repository: DataRepository, iso_3):
     query_name = "get_gdp_cap"
-    sql_query = f"""
+    sql_query = """
     SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS gdp_per_cap FROM wb_gdp_cap WHERE iso_3 = :iso_3
     """
     # Fetch Data
@@ -381,7 +381,7 @@ async def get_gdp_cap(repository: DataRepository, iso_3):
 
 async def get_inflation(repository: DataRepository, iso_3):
     query_name = "get_inflation"
-    sql_query = f"""
+    sql_query = """
     SELECT country, COALESCE(cy2024, cy2023, cy2022, cy2021, cy2020, cy2019) AS inflation FROM imf_inf_2024 WHERE iso_3 = :iso_3
     """
     # Fetch Data
@@ -403,7 +403,7 @@ async def get_inflation(repository: DataRepository, iso_3):
 
 async def get_labour_share(repository: DataRepository, iso_code):
     query_name = "get_labour_share"
-    sql_query = f"""
+    sql_query = """
     SELECT cy2024 as labour_share_pct from undesa_labour_share_gdp where GeoAreaCode = :iso_code
     """
     # Fetch Data
@@ -445,7 +445,7 @@ async def get_corp_tax(repository: DataRepository, iso_3):
 
 async def get_pop_growth_rate(repository: DataRepository, iso_3):
     query_name = "get_pop_growth_rate"
-    sql_query = f"""
+    sql_query = """
     SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS pop_growth_rate FROM wb_pop_growth WHERE iso_3 = :iso_3
     """
     # Fetch Data
@@ -467,7 +467,7 @@ async def get_pop_growth_rate(repository: DataRepository, iso_3):
 
 async def get_power_price(repository: DataRepository, iso_3):
     query_name = "get_power_price"
-    sql_query = f"""
+    sql_query = """
     SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014) AS power_price FROM wb_power_price WHERE iso_3 = :iso_3
     """
     theData = 2  # Default to 2 dollars per kwh
@@ -493,7 +493,7 @@ async def get_power_price(repository: DataRepository, iso_3):
 async def get_power_install(repository: DataRepository, iso_3):
     # Return a likely power installation cost based on WB.DB.45 and GDP per Capita
     query_name = "get_power_install"
-    sql_query = f"""
+    sql_query = """
     SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014, cy2013, cy2012, cy2011, cy2010, cy2009) AS power_install FROM wb_power_install WHERE iso_3 = :iso_3
     """
     theData = (
@@ -561,7 +561,7 @@ async def get_networks(repository: DataRepository):
 
 async def filter_technologies(
     repository: DataRepository, data: FrequencyData
-) -> List[FrequencyResponse]:
+) -> list[FrequencyResponse]:
     query_name = "filter_technologies"
     if not data.frequencies or not data.technologies:
         return []

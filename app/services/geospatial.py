@@ -2,8 +2,9 @@ import asyncio
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -19,7 +20,6 @@ from app.config import (
 )
 from app.schemas.modeling import LocationData
 from app.services.geojson_cache import GeoJSONCache
-
 
 GEOSPATIAL_API_ERROR_DETAIL = (
     "The model could not be processed because an API doesn't have data on the location"
@@ -75,7 +75,7 @@ class GeospatialClient:
         self.viewshed_cache = viewshed_cache
 
     @classmethod
-    def from_config(cls) -> "GeospatialClient":
+    def from_config(cls) -> GeospatialClient:
         return cls(
             httpx.AsyncClient(
                 timeout=GEOSPATIAL_API_TIMEOUT_SECONDS,
@@ -90,7 +90,7 @@ class GeospatialClient:
             viewshed_cache=GeoJSONCache(GEOJSON_CACHE_DIRECTORY),
         )
 
-    async def __aenter__(self) -> "GeospatialClient":
+    async def __aenter__(self) -> GeospatialClient:
         return self
 
     async def __aexit__(self, *_args) -> None:

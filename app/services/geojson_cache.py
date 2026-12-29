@@ -5,10 +5,10 @@ import logging
 import os
 import tempfile
 import time
+from collections.abc import Mapping
 from datetime import timedelta
 from pathlib import Path
-from typing import Any, Mapping
-
+from typing import Any
 
 GEOJSON_CACHE_MAX_AGE = timedelta(days=30)
 GEOJSON_CACHE_MAX_SIZE_BYTES = 1_000_000_000

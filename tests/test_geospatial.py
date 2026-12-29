@@ -6,11 +6,11 @@ from tempfile import TemporaryDirectory
 import httpx
 
 from app.schemas.modeling import LocationData
+from app.services.geojson_cache import GeoJSONCache
 from app.services.geospatial import (
     GeospatialClient,
     calculate_coverage_population,
 )
-from app.services.geojson_cache import GeoJSONCache
 
 
 def geojson(visible_area_sq_km):
