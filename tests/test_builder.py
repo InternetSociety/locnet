@@ -3,11 +3,11 @@ from unittest.mock import AsyncMock, Mock, patch
 
 from fastapi import HTTPException
 
+from app.routers.builder import modeler_logic
 from app.services.geospatial import (
     GEOSPATIAL_API_ERROR_DETAIL,
     GeospatialServiceError,
 )
-from app.routers.builder import modeler_logic
 
 
 class BuilderErrorHandlingTests(unittest.IsolatedAsyncioTestCase):

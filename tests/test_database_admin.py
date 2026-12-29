@@ -95,17 +95,10 @@ def test_sqlite_web_authorizer_allows_application_data_but_not_credentials_or_dd
 
     assert _authorize(sqlite3.SQLITE_READ, "defaults", "value") == sqlite3.SQLITE_OK
     assert _authorize(sqlite3.SQLITE_UPDATE, "defaults", "value") == sqlite3.SQLITE_OK
-    assert (
-        _authorize(sqlite3.SQLITE_READ, "users", "password_hash") == sqlite3.SQLITE_DENY
-    )
+    assert _authorize(sqlite3.SQLITE_READ, "users", "password_hash") == sqlite3.SQLITE_DENY
     assert _authorize(sqlite3.SQLITE_CREATE_TABLE, "other", None) == sqlite3.SQLITE_DENY
-    assert (
-        _authorize(sqlite3.SQLITE_CREATE_VTABLE, "other", None) == sqlite3.SQLITE_DENY
-    )
-    assert (
-        _authorize(sqlite3.SQLITE_ALTER_TABLE, "main", "defaults")
-        == sqlite3.SQLITE_DENY
-    )
+    assert _authorize(sqlite3.SQLITE_CREATE_VTABLE, "other", None) == sqlite3.SQLITE_DENY
+    assert _authorize(sqlite3.SQLITE_ALTER_TABLE, "main", "defaults") == sqlite3.SQLITE_DENY
 
 
 def test_sqlite_web_refuses_to_create_a_missing_runtime_database():

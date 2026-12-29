@@ -12,13 +12,12 @@ from app.services.users import (
     InvalidResetCode,
     LifecycleOperationProhibited,
     UserNotFound,
-    UserServiceError,
 )
 
 
 async def user_service_error_handler(
     request: Request,
-    error: UserServiceError,
+    error: Exception,
 ) -> JSONResponse:
     if isinstance(error, UserNotFound):
         return JSONResponse({"detail": "User not found"}, status.HTTP_404_NOT_FOUND)

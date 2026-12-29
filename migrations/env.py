@@ -5,9 +5,8 @@ from alembic import context
 from sqlalchemy import pool
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.models import Base
 from app.config import settings
-
+from app.models import Base
 
 alembic_config = context.config
 alembic_config.set_main_option(

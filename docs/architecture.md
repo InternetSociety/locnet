@@ -30,9 +30,9 @@ docker compose up --build
 docker compose down
 docker compose run --rm test pytest
 docker compose run --rm test pytest --cov=app
-docker compose run --rm web-locnet ruff check .
-docker compose run --rm web-locnet ruff format --check .
-docker compose run --rm web-locnet mypy app/
+docker compose run --rm test ruff check .
+docker compose run --rm test ruff format --check .
+docker compose run --rm test mypy app/
 docker compose run --rm spa npm ci
 docker compose run --rm spa npm test
 docker compose run --rm spa npm run build
@@ -385,6 +385,22 @@ Supply `python -m app.admin remove-user EMAIL` to remove a user.
 * Do not print a password, password hash, JWT, or persistent token.
 * Store the runtime SQLite database in a bind-mounted data directory.
 * Set a long random JWT secret before a production start.
+
+## Code quality standard
+
+Ruff checks and formats the Python code. mypy checks its types. `pyproject.toml` holds the configuration of both tools.
+
+* Ruff must enforce the rule groups `E`, `F`, `I`, `UP`, `B`, and `ASYNC`.
+* The line length is 100 characters. The target version is Python 3.14.
+* Ruff must accept the FastAPI parameter functions, such as `Depends`, `Form`, and `Query`, as argument defaults.
+* mypy must use the Pydantic plugin. It must check the body of an untyped function, reject an implicit optional type, and report an unused `type: ignore` comment.
+* The requirements files must pin Ruff, mypy, and each type package to an exact version.
+* Each third-party library that the checked code imports must have type information. When a library does not include it, install its type package in the test image. Do not turn off the import check for a library that has a type package.
+* Run Ruff and mypy in the `test` service. Its database is temporary, so a check cannot change the runtime database.
+
+### Excluded files
+
+`app/services/modeling.py` and `app/services/business_case.py` hold the financial model. Ruff does not check or format these two files. mypy reports no error in them. mypy still reads them, so that it checks each call that other code makes to them. The exclusion of a file ends when tested code replaces it. No other file is excluded.
 
 ## Testing standard
 

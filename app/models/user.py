@@ -14,8 +14,7 @@ class User(Base):
     __tablename__ = "users"
     __table_args__ = (
         CheckConstraint(
-            "(is_admin = 0) OR "
-            "(api_access_enabled = 0 AND bearer_token_hash IS NULL)",
+            "(is_admin = 0) OR (api_access_enabled = 0 AND bearer_token_hash IS NULL)",
             name="admin_has_no_api_token",
         ),
         CheckConstraint(
@@ -55,6 +54,4 @@ class User(Base):
     )
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reset_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
-    reset_token_expires_at: Mapped[datetime | None] = mapped_column(
-        DateTime(timezone=True)
-    )
+    reset_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -67,12 +67,13 @@ def nasa_payload(
                 12.07,
                 14.47,
             ),
+            strict=False,
         )
     )
     temperatures["ANN"] = annual_temperature
-    irradiance = dict(zip(MONTHS, irradiance_values))
+    irradiance = dict(zip(MONTHS, irradiance_values, strict=False))
     irradiance["ANN"] = sum(irradiance_values) / len(irradiance_values)
-    no_sun_days = dict(zip(MONTHS, no_sun_values))
+    no_sun_days = dict(zip(MONTHS, no_sun_values, strict=False))
     no_sun_days["ANN"] = -999.0
     return {
         "properties": {
@@ -95,7 +96,7 @@ def solar_stats(monthly_sun=None, no_sun_available=True):
         "max_temp": 16.41,
     }
     if monthly_sun is not None:
-        stats.update(dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun)))
+        stats.update(dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun, strict=False)))
     return stats
 
 
@@ -179,9 +180,7 @@ class SolarCacheTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_legacy_hybrid_cache_record_refreshes_from_nasa(self):
         repository = self.repository([solar_stats()])
-        with patch(
-            "app.services.power.requests.get", return_value=FakeResponse(nasa_payload())
-        ):
+        with patch("app.services.power.requests.get", return_value=FakeResponse(nasa_payload())):
             result = await get_hybrid_solar_statistics(repository, -36.85, 174.76)
 
         self.assertEqual(result["sun_jan"], 5.2)
@@ -231,9 +230,7 @@ class SolarCacheTests(unittest.IsolatedAsyncioTestCase):
             patch(
                 "app.services.power.get_hybrid_solar_statistics",
                 new=AsyncMock(
-                    return_value=solar_stats(
-                        (0.0,) * len(MONTHS), no_sun_available=False
-                    )
+                    return_value=solar_stats((0.0,) * len(MONTHS), no_sun_available=False)
                 ),
             ),
         ):
@@ -275,9 +272,7 @@ class SolarCacheTests(unittest.IsolatedAsyncioTestCase):
             "app.services.power.get_hybrid_solar_statistics",
             new=AsyncMock(return_value=solar_stats((1.0,) * len(MONTHS))),
         ):
-            result = await power_model(
-                repository, power_input(system_life=2, solar_derating=10.0)
-            )
+            result = await power_model(repository, power_input(system_life=2, solar_derating=10.0))
 
         self.assertEqual(result.power_opex, 827.33)
 
@@ -300,9 +295,7 @@ class SolarCacheTests(unittest.IsolatedAsyncioTestCase):
         unavailable_solar = (-999.0,) * len(MONTHS)
         with patch(
             "app.services.power.requests.get",
-            return_value=FakeResponse(
-                nasa_payload(unavailable_solar, unavailable_solar)
-            ),
+            return_value=FakeResponse(nasa_payload(unavailable_solar, unavailable_solar)),
         ):
             result = await get_mains_solar_statistics(repository, -36.85, 174.76)
 
@@ -316,9 +309,7 @@ class SolarCacheTests(unittest.IsolatedAsyncioTestCase):
         with (
             patch(
                 "app.services.power.requests.get",
-                return_value=FakeResponse(
-                    nasa_payload(MONTHLY_SUN, unavailable_no_sun)
-                ),
+                return_value=FakeResponse(nasa_payload(MONTHLY_SUN, unavailable_no_sun)),
             ),
             self.assertRaises(HTTPException) as raised,
         ):

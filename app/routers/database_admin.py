@@ -27,9 +27,6 @@ async def authorize_database_editor(
         # nginx converts this to a 303 to the sign-in page for the public route.
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED)
     await get_current_admin_user(current_user)
-    if (
-        request.headers.get("x-original-method", request.method).upper()
-        in UNSAFE_METHODS
-    ):
+    if request.headers.get("x-original-method", request.method).upper() in UNSAFE_METHODS:
         require_same_origin(request)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

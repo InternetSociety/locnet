@@ -68,7 +68,7 @@ def _as_valid_nasa_value(value: Any) -> float | None:
 
     try:
         number = float(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
     if not math.isfinite(number) or number == -999:
@@ -82,7 +82,7 @@ def _is_nasa_fill_value(value: Any) -> bool:
 
     try:
         return float(value) == -999
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
 
 
@@ -300,14 +300,10 @@ def _parse_mains_nasa_solar_stats(payload: Any) -> dict[str, float]:
         raise _nasa_power_error()
 
     irradiance_values = _valid_monthly_values(parameters.get("SI_TILTED_AVG_LATITUDE"))
-    no_sun_values = _complete_valid_monthly_values(
-        parameters.get("EQUIV_NO_SUN_CONSEC_07")
-    )
+    no_sun_values = _complete_valid_monthly_values(parameters.get("EQUIV_NO_SUN_CONSEC_07"))
     return {
         "min_sun": round(min(irradiance_values), 2) if irradiance_values else -999.0,
-        "max_no_sun_days": round(max(no_sun_values), 2)
-        if no_sun_values is not None
-        else -999.0,
+        "max_no_sun_days": round(max(no_sun_values), 2) if no_sun_values is not None else -999.0,
         "annual_no_sun_days": round(sum(value * 4.3 for value in no_sun_values), 2)
         if no_sun_values is not None
         else -999.0,
@@ -351,9 +347,7 @@ def _parse_hybrid_nasa_solar_stats(payload: Any) -> dict[str, float]:
     if monthly_sun is None or any(value < 0 for value in monthly_sun):
         raise _nasa_power_error()
 
-    no_sun_values = _complete_valid_monthly_values(
-        parameters.get("EQUIV_NO_SUN_CONSEC_07")
-    )
+    no_sun_values = _complete_valid_monthly_values(parameters.get("EQUIV_NO_SUN_CONSEC_07"))
     if no_sun_values is None:
         max_no_sun_days = -999.0
         annual_no_sun_days = -999.0
@@ -368,7 +362,7 @@ def _parse_hybrid_nasa_solar_stats(payload: Any) -> dict[str, float]:
         "avg_temp": avg_temp,
         "min_temp": min(temperature_values),
         "max_temp": max(temperature_values),
-        **dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun)),
+        **dict(zip(MONTHLY_SUN_CACHE_COLUMNS, monthly_sun, strict=False)),
     }
 
 
@@ -383,9 +377,7 @@ def _get_nasa_solar_stats(latitude: float, longitude: float) -> dict[str, float]
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning(
-            "NASA POWER request failed for %s, %s: %s", latitude, longitude, exc
-        )
+        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
         raise _nasa_power_error() from exc
 
     return _parse_nasa_solar_stats(payload)
@@ -402,9 +394,7 @@ def _get_nasa_mains_solar_stats(latitude: float, longitude: float) -> dict[str, 
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning(
-            "NASA POWER request failed for %s, %s: %s", latitude, longitude, exc
-        )
+        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
         raise _nasa_power_error() from exc
 
     return _parse_mains_nasa_solar_stats(payload)
@@ -421,9 +411,7 @@ def _get_nasa_hybrid_solar_stats(latitude: float, longitude: float) -> dict[str,
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning(
-            "NASA POWER request failed for %s, %s: %s", latitude, longitude, exc
-        )
+        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
         raise _nasa_power_error() from exc
 
     return _parse_hybrid_nasa_solar_stats(payload)
@@ -466,9 +454,7 @@ async def get_solar_statistics(
         longitude,
     )
     try:
-        solar_stats = await asyncio.to_thread(
-            _get_nasa_solar_stats, latitude, longitude
-        )
+        solar_stats = await asyncio.to_thread(_get_nasa_solar_stats, latitude, longitude)
     except HTTPException as exc:
         raise _unsupported_solar_system_error("power_solar") from exc
     await _store_solar_cache(repository, latitude, longitude, solar_stats)
@@ -488,9 +474,7 @@ async def get_mains_solar_statistics(
 
     solar_stats = await _get_cached_mains_solar_stats(repository, latitude, longitude)
     if solar_stats is not None:
-        logger.info(
-            "Using cached mains power statistics for %s, %s", latitude, longitude
-        )
+        logger.info("Using cached mains power statistics for %s, %s", latitude, longitude)
         return solar_stats
 
     logger.info(
@@ -498,9 +482,7 @@ async def get_mains_solar_statistics(
         latitude,
         longitude,
     )
-    solar_stats = await asyncio.to_thread(
-        _get_nasa_mains_solar_stats, latitude, longitude
-    )
+    solar_stats = await asyncio.to_thread(_get_nasa_mains_solar_stats, latitude, longitude)
     await _store_solar_cache(repository, latitude, longitude, solar_stats)
     return solar_stats
 
@@ -518,9 +500,7 @@ async def get_hybrid_solar_statistics(
 
     solar_stats = await _get_cached_hybrid_solar_stats(repository, latitude, longitude)
     if solar_stats is not None:
-        logger.info(
-            "Using cached monthly solar statistics for %s, %s", latitude, longitude
-        )
+        logger.info("Using cached monthly solar statistics for %s, %s", latitude, longitude)
         return solar_stats
 
     logger.info(
@@ -528,9 +508,7 @@ async def get_hybrid_solar_statistics(
         latitude,
         longitude,
     )
-    solar_stats = await asyncio.to_thread(
-        _get_nasa_hybrid_solar_stats, latitude, longitude
-    )
+    solar_stats = await asyncio.to_thread(_get_nasa_hybrid_solar_stats, latitude, longitude)
     await _store_solar_cache(repository, latitude, longitude, solar_stats)
     return solar_stats
 
@@ -545,7 +523,7 @@ def assign_users(df, total_potential_users):
 
     remaining = round(total_potential_users)
 
-    for cost, grp in df.groupby("cost_per_passing", sort=False):
+    for _cost, grp in df.groupby("cost_per_passing", sort=False):
         idx = grp.index
         capacities = grp["users_supported"].to_numpy()
         tier_capacity = capacities.sum()
@@ -595,9 +573,7 @@ def apply_cpe_costs(df):
     if "users_per_ue" in df.columns:
         df["assigned_ue"] = 0
         df.loc[mask, "assigned_ue"] = (
-            (df.loc[mask, "assigned_users"] / df.loc[mask, "users_per_ue"])
-            .round()
-            .astype(int)
+            (df.loc[mask, "assigned_users"] / df.loc[mask, "users_per_ue"]).round().astype(int)
         )
         df.loc[mask, "access_capex"] += df.loc[mask, "cpe_cost"] * round(
             df.loc[mask, "assigned_users"] / df.loc[mask, "users_per_ue"]
@@ -678,12 +654,8 @@ async def power_model(
         cold_derating = calculate_cold_derating(min_temp)
         battery_required = aged_battery / (cold_derating / 100)
         battery_cost = battery_required * battery_cost_watt_hour
-        charger_cost = charger_inverter_base + (
-            power_required * charger_inverter_variable
-        )
-        power_opex = (
-            (mains_power_cost_kwh / 1000) * power_required * 24 * 365 * system_life
-        )
+        charger_cost = charger_inverter_base + (power_required * charger_inverter_variable)
+        power_opex = (mains_power_cost_kwh / 1000) * power_required * 24 * 365 * system_life
         power_capex = battery_cost + charger_cost + mains_power_installation_cost
 
     elif system_type == "power_mains_int":
@@ -693,12 +665,8 @@ async def power_model(
         cold_derating = calculate_cold_derating(min_temp)
         battery_required = aged_battery / (cold_derating / 100)
         battery_cost = battery_required * battery_cost_watt_hour
-        charger_cost = charger_inverter_base + (
-            power_required * charger_inverter_variable
-        )
-        power_opex = (
-            (mains_power_cost_kwh / 1000) * power_required * 24 * 365 * system_life
-        )
+        charger_cost = charger_inverter_base + (power_required * charger_inverter_variable)
+        power_opex = (mains_power_cost_kwh / 1000) * power_required * 24 * 365 * system_life
         power_capex = battery_cost + charger_cost + mains_power_installation_cost
 
     elif system_type == "power_hybrid":
@@ -716,22 +684,18 @@ async def power_model(
         sizing_sun = min(positive_monthly_sun)
         final_year_derating = (1 - solar_derating) ** max(system_life - 1, 0)
         irradiance_w_day_m2 = sizing_sun * 1000
-        collection_w_day_m2 = irradiance_w_day_m2 * (
-            solar_efficiency * final_year_derating
-        )
+        collection_w_day_m2 = irradiance_w_day_m2 * (solar_efficiency * final_year_derating)
         panels_needed_m2 = solar_watts_needed / collection_w_day_m2
         panel_watts_per_m2 = solar_efficiency * 1350
         panel_watts_needed = panels_needed_m2 * panel_watts_per_m2
         panel_cost = panel_watts_per_m2 * solar_cost_watt
         solar_cost = panels_needed_m2 * panel_cost
         battery_cost = battery_required * battery_cost_watt_hour
-        charger_cost = charger_inverter_base + (
-            panel_watts_needed * charger_inverter_variable
-        )
+        charger_cost = charger_inverter_base + (panel_watts_needed * charger_inverter_variable)
         daily_load_watt_hours = power_required * 24
         for year in range(system_life):
             yearly_derating = (1 - solar_derating) ** year
-            for irradiance_kwh_m2_day, days_in_month in zip(monthly_sun, MONTH_DAYS):
+            for irradiance_kwh_m2_day, days_in_month in zip(monthly_sun, MONTH_DAYS, strict=False):
                 solar_watt_hours = (
                     panels_needed_m2
                     * irradiance_kwh_m2_day
@@ -742,12 +706,8 @@ async def power_model(
                 mains_watt_hours = daily_load_watt_hours - min(
                     solar_watt_hours, daily_load_watt_hours
                 )
-                power_opex += (
-                    (mains_power_cost_kwh / 1000) * mains_watt_hours * days_in_month
-                )
-        power_capex = (
-            battery_cost + charger_cost + solar_cost + mains_power_installation_cost
-        )
+                power_opex += (mains_power_cost_kwh / 1000) * mains_watt_hours * days_in_month
+        power_capex = battery_cost + charger_cost + solar_cost + mains_power_installation_cost
 
     elif system_type == "power_solar":
         power_opex = 0
@@ -768,9 +728,7 @@ async def power_model(
         panel_cost = panel_watts_per_m2 * solar_cost_watt
         solar_cost = panels_needed_m2 * panel_cost
         battery_cost = battery_required * battery_cost_watt_hour
-        charger_cost = charger_inverter_base + (
-            panel_watts_needed * charger_inverter_variable
-        )
+        charger_cost = charger_inverter_base + (panel_watts_needed * charger_inverter_variable)
         power_capex = battery_cost + charger_cost + solar_cost
     else:
         raise ValueError(f"Unsupported power system type: {system_type}")
@@ -807,9 +765,7 @@ async def power_model(
         watts_day_m2=round(float(collection_w_day_m2), 2)
         if collection_w_day_m2 is not None
         else None,
-        panels_need_m2=round(float(panels_needed_m2), 2)
-        if panels_needed_m2 is not None
-        else None,
+        panels_need_m2=round(float(panels_needed_m2), 2) if panels_needed_m2 is not None else None,
         solar_cost=round(float(solar_cost), 2),
         power_capex=round(float(power_capex), 2),
     )

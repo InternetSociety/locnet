@@ -43,16 +43,27 @@ def get_dc_points(dc_parameter_a, dc_parameter_b):
         {"x": dc_pen_i, "y": dc_inc_pct_i},
         {"x": dc_pen_j, "y": dc_inc_pct_j},
         {"x": dc_pen_k, "y": dc_inc_pct_k},
-        {"x": dc_pen_l, "y": dc_inc_pct_l}
+        {"x": dc_pen_l, "y": dc_inc_pct_l},
     ]
 
     return dc_points
 
 
-def get_net_summary_table(country_name, system_life, year_1_traffic, traffic_growth,
-                          backhaul_required, total_backhaul_available, total_power_required,
-                          system_capex, access_capex, tower_capex, backhaul_capex,
-                          midhaul_capex, power_capex):
+def get_net_summary_table(
+    country_name,
+    system_life,
+    year_1_traffic,
+    traffic_growth,
+    backhaul_required,
+    total_backhaul_available,
+    total_power_required,
+    system_capex,
+    access_capex,
+    tower_capex,
+    backhaul_capex,
+    midhaul_capex,
+    power_capex,
+):
     net_summary_table_rows = [
         # ---- Coverage Details ----
         {
@@ -67,7 +78,6 @@ def get_net_summary_table(country_name, system_life, year_1_traffic, traffic_gro
             "value": country_name,
             "unit": None,
         },
-
         # ---- Network Properties ----
         {
             "row_type": "section",
@@ -111,7 +121,6 @@ def get_net_summary_table(country_name, system_life, year_1_traffic, traffic_gro
             "value": total_power_required,
             "unit": "Watts",
         },
-
         # ---- CapEx ----
         {
             "row_type": "section",
@@ -166,25 +175,101 @@ def get_net_summary_table(country_name, system_life, year_1_traffic, traffic_gro
     return net_summary_table_rows, net_summary_table_columns
 
 
-def get_dcba_table(ndm,
-                   cba_ndm_sp, cba_nu_sp, cba_gbm_sp, cba_mcec_sp, cba_moec_sp, cba_omsdm_sp, cba_tsec_sp,
-                   cba_pen_sp, cba_dem_sp, cba_dgbm_sp, cba_aup_sp, cba_sur_ratio_sp, cba_sur_sp,
-                   cba_soc_priv_rat_sp, cba_tacb_sp,
-                   cba_ndm_bus, cba_nu_bus, cba_gbm_bus, cba_mcec_bus, cba_moec_bus, cba_omsdm_bus, cba_tsec_bus,
-                   cba_pen_bus, cba_dem_bus, cba_dgbm_bus, cba_aup_bus, cba_sur_ratio_bus, cba_sur_bus,
-                   cba_soc_priv_rat_bus, cba_tacb_bus,
-                   cba_ndm_hha, cba_nu_hha, cba_gbm_hha, cba_mcec_hha, cba_moec_hha, cba_omsdm_hha, cba_tsec_hha,
-                   cba_pen_hha, cba_dem_hha, cba_dgbm_hha, cba_aup_hha, cba_sur_ratio_hha, cba_sur_hha,
-                   cba_soc_priv_rat_hha, cba_tacb_hha,
-                   cba_ndm_hhb, cba_nu_hhb, cba_gbm_hhb, cba_mcec_hhb, cba_moec_hhb, cba_omsdm_hhb, cba_tsec_hhb,
-                   cba_pen_hhb, cba_dem_hhb, cba_dgbm_hhb, cba_aup_hhb, cba_sur_ratio_hhb, cba_sur_hhb,
-                   cba_soc_priv_rat_hhb, cba_tacb_hhb,
-                   cba_nu_sub, cba_gbm_sub, cba_mcec_sub, cba_moec_sub, cba_omsdm_sub, cba_tsec_sub,
-                   cba_pen_sub, cba_dem_sub, cba_dgbm_sub, cba_aup_sub, cba_sur_sub, cba_tacb_sub,
-                   cba_mcec_paf, cba_moec_paf, cba_omsdm_paf, cba_tsec_paf, cba_dem_paf, cba_dgbm_paf,
-                   cba_aup_paf, cba_sur_ratio_paf, cba_sur_paf, cba_soc_priv_rat_paf, cba_tacb_paf,
-                   cba_nu_oo, cba_mcec_oo, cba_moec_oo, cba_dem_oo, cba_dgbm_oo, cba_aup_oo,
-                   cba_sur_ratio_oo, cba_sur_oo, cba_tacb_oo):
+def get_dcba_table(
+    ndm,
+    cba_ndm_sp,
+    cba_nu_sp,
+    cba_gbm_sp,
+    cba_mcec_sp,
+    cba_moec_sp,
+    cba_omsdm_sp,
+    cba_tsec_sp,
+    cba_pen_sp,
+    cba_dem_sp,
+    cba_dgbm_sp,
+    cba_aup_sp,
+    cba_sur_ratio_sp,
+    cba_sur_sp,
+    cba_soc_priv_rat_sp,
+    cba_tacb_sp,
+    cba_ndm_bus,
+    cba_nu_bus,
+    cba_gbm_bus,
+    cba_mcec_bus,
+    cba_moec_bus,
+    cba_omsdm_bus,
+    cba_tsec_bus,
+    cba_pen_bus,
+    cba_dem_bus,
+    cba_dgbm_bus,
+    cba_aup_bus,
+    cba_sur_ratio_bus,
+    cba_sur_bus,
+    cba_soc_priv_rat_bus,
+    cba_tacb_bus,
+    cba_ndm_hha,
+    cba_nu_hha,
+    cba_gbm_hha,
+    cba_mcec_hha,
+    cba_moec_hha,
+    cba_omsdm_hha,
+    cba_tsec_hha,
+    cba_pen_hha,
+    cba_dem_hha,
+    cba_dgbm_hha,
+    cba_aup_hha,
+    cba_sur_ratio_hha,
+    cba_sur_hha,
+    cba_soc_priv_rat_hha,
+    cba_tacb_hha,
+    cba_ndm_hhb,
+    cba_nu_hhb,
+    cba_gbm_hhb,
+    cba_mcec_hhb,
+    cba_moec_hhb,
+    cba_omsdm_hhb,
+    cba_tsec_hhb,
+    cba_pen_hhb,
+    cba_dem_hhb,
+    cba_dgbm_hhb,
+    cba_aup_hhb,
+    cba_sur_ratio_hhb,
+    cba_sur_hhb,
+    cba_soc_priv_rat_hhb,
+    cba_tacb_hhb,
+    cba_nu_sub,
+    cba_gbm_sub,
+    cba_mcec_sub,
+    cba_moec_sub,
+    cba_omsdm_sub,
+    cba_tsec_sub,
+    cba_pen_sub,
+    cba_dem_sub,
+    cba_dgbm_sub,
+    cba_aup_sub,
+    cba_sur_sub,
+    cba_tacb_sub,
+    cba_mcec_paf,
+    cba_moec_paf,
+    cba_omsdm_paf,
+    cba_tsec_paf,
+    cba_dem_paf,
+    cba_dgbm_paf,
+    cba_aup_paf,
+    cba_sur_ratio_paf,
+    cba_sur_paf,
+    cba_soc_priv_rat_paf,
+    cba_tacb_paf,
+    cba_nu_oo,
+    cba_mcec_oo,
+    cba_moec_oo,
+    cba_dem_oo,
+    cba_dgbm_oo,
+    cba_aup_oo,
+    cba_sur_ratio_oo,
+    cba_sur_oo,
+    cba_tacb_oo,
+):
     dcba_table_rows = [
         {
             "label": "Service providers",
@@ -202,7 +287,7 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": cba_sur_ratio_sp,
             "cba_sur": cba_sur_sp,
             "cba_soc": cba_soc_priv_rat_sp,
-            "cba_tacb": cba_tacb_sp
+            "cba_tacb": cba_tacb_sp,
         },
         {
             "label": "Corporate/business",
@@ -220,7 +305,7 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": cba_sur_ratio_bus,
             "cba_sur": cba_sur_bus,
             "cba_soc": cba_soc_priv_rat_bus,
-            "cba_tacb": cba_tacb_bus
+            "cba_tacb": cba_tacb_bus,
         },
         {
             "label": "Households (above median income)",
@@ -238,7 +323,7 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": cba_sur_ratio_hha,
             "cba_sur": cba_sur_hha,
             "cba_soc": cba_soc_priv_rat_hha,
-            "cba_tacb": cba_tacb_hha
+            "cba_tacb": cba_tacb_hha,
         },
         {
             "label": "Households (below median income)",
@@ -256,7 +341,7 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": cba_sur_ratio_hhb,
             "cba_sur": cba_sur_hhb,
             "cba_soc": cba_soc_priv_rat_hhb,
-            "cba_tacb": cba_tacb_hhb
+            "cba_tacb": cba_tacb_hhb,
         },
         {
             "label": "Sub total",
@@ -274,7 +359,7 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": None,
             "cba_sur": cba_sur_sub,
             "cba_soc": None,
-            "cba_tacb": cba_tacb_sub
+            "cba_tacb": cba_tacb_sub,
         },
         {
             "label": "Public access facilities",
@@ -292,7 +377,7 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": cba_sur_ratio_paf,
             "cba_sur": cba_sur_paf,
             "cba_soc": cba_soc_priv_rat_paf,
-            "cba_tacb": cba_tacb_paf
+            "cba_tacb": cba_tacb_paf,
         },
         {
             "label": "Overall",
@@ -310,8 +395,8 @@ def get_dcba_table(ndm,
             "cba_sur_ratio": cba_sur_ratio_oo,
             "cba_sur": cba_sur_oo,
             "cba_soc": None,
-            "cba_tacb": cba_tacb_oo
-        }
+            "cba_tacb": cba_tacb_oo,
+        },
     ]
 
     dcba_table_columns = [
@@ -319,11 +404,21 @@ def get_dcba_table(ndm,
         {"title": "Number of decision makers", "data": "cba_ndm"},
         {"title": "Number of users", "data": "cba_nu"},
         {"title": "GB per month demand (100% takeup)", "data": "cba_gbm"},
-        {"title": "Monthly capex economic cost (including power and after subsidy) per decision maker",
-         "data": "cba_mcec"},
-        {"title": "Monthly Opex economic cost (after subsidy) per decision maker", "data": "cba_moec"},
+        {
+            "title": (
+                "Monthly capex economic cost (including power and after subsidy) per decision maker"
+            ),
+            "data": "cba_mcec",
+        },
+        {
+            "title": "Monthly Opex economic cost (after subsidy) per decision maker",
+            "data": "cba_moec",
+        },
         {"title": "Other monthly spend per decision maker (after subsidy)", "data": "cba_omsdm"},
-        {"title": "Total system economic cost per month per decision maker (after subsidy)", "data": "cba_tsec"},
+        {
+            "title": "Total system economic cost per month per decision maker (after subsidy)",
+            "data": "cba_tsec",
+        },
         {"title": "Penetration rate", "data": "cba_pen"},
         {"title": "Number of actual users", "data": "cba_dem"},
         {"title": "GB per month demand (actual)", "data": "cba_dgbm"},

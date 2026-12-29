@@ -22,9 +22,7 @@ from app.services.users import (
 )
 
 router = APIRouter()
-templates = Jinja2Templates(
-    directory=Path(__file__).resolve().parents[1] / "templates"
-)
+templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
 
 
 async def _management_response(
@@ -41,9 +39,7 @@ async def _management_response(
         name="manage_users.html",
         context={
             "current_user": current_user,
-            "users": users
-            if users is not None
-            else await service.visible_users(current_user),
+            "users": users if users is not None else await service.visible_users(current_user),
             "csrf_token": csrf_token,
             "error": error,
         },
@@ -60,11 +56,7 @@ async def manage_users(
 ):
     if current_user is None:
         return RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
-    users = (
-        await service.visible_users(current_user)
-        if current_user.is_admin
-        else [current_user]
-    )
+    users = await service.visible_users(current_user) if current_user.is_admin else [current_user]
     return await _management_response(
         request,
         current_user,
@@ -107,7 +99,7 @@ async def enable_api_access(
     verify_csrf_token(request, csrf_token)
     try:
         issued = await service.enable_api_access(user_id)
-    except (ApiAccessAlreadyEnabled, ApiAccessProhibited, UserNotFound):
+    except ApiAccessAlreadyEnabled, ApiAccessProhibited, UserNotFound:
         return await _management_response(
             request,
             current_admin,
@@ -149,7 +141,7 @@ async def regenerate_api_token(
     verify_csrf_token(request, csrf_token)
     try:
         issued = await service.regenerate_api_token(user_id)
-    except (ApiAccessNotEnabled, ApiAccessProhibited, UserNotFound):
+    except ApiAccessNotEnabled, ApiAccessProhibited, UserNotFound:
         return await _management_response(
             request,
             current_admin,
@@ -175,7 +167,7 @@ async def toggle_active(
             not target.is_active,
             actor_user_id=current_admin.id,
         )
-    except (LifecycleOperationProhibited, UserNotFound):
+    except LifecycleOperationProhibited, UserNotFound:
         return await _management_response(
             request,
             current_admin,
@@ -201,7 +193,7 @@ async def toggle_admin(
             not target.is_admin,
             actor_user_id=current_admin.id,
         )
-    except (LifecycleOperationProhibited, UserNotFound):
+    except LifecycleOperationProhibited, UserNotFound:
         return await _management_response(
             request,
             current_admin,
@@ -222,7 +214,7 @@ async def delete_user(
     verify_csrf_token(request, csrf_token)
     try:
         await service.delete_user(user_id, actor_user_id=current_admin.id)
-    except (LifecycleOperationProhibited, UserNotFound):
+    except LifecycleOperationProhibited, UserNotFound:
         return await _management_response(
             request,
             current_admin,

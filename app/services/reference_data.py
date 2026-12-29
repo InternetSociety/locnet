@@ -1,9 +1,9 @@
 import logging
 import math
 from collections import defaultdict
+
 from app.repositories import DataRepository
 from app.schemas.modeling import FrequencyData, FrequencyResponse
-from typing import List
 
 
 def demand_curve(y, dc_parameter_a, dc_parameter_b):
@@ -22,21 +22,23 @@ async def get_countries(repository: DataRepository):
         iso_dict = {item["name"]: item["iso_3"] for item in data}
         return iso_dict
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_languages(repository: DataRepository):
     # Adding languages to the app requires both an additional column in the text table, and setting
     # the comment to active in the iso_639_3 for the cooresponding language code.
     query_name = "languages"
-    sql_query = "select part1 as lang, ref_name as lang_name from iso_639_3 where comment == 'active'"
+    sql_query = (
+        "select part1 as lang, ref_name as lang_name from iso_639_3 where comment == 'active'"
+    )
 
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
         return {item["lang"]: item["lang_name"] for item in data}
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_country_ids(repository: DataRepository, iso_3):
@@ -55,7 +57,7 @@ async def get_country_ids(repository: DataRepository, iso_3):
         # If no result found, return None
         return None, None
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_centroid(repository: DataRepository, iso_2):
@@ -78,7 +80,7 @@ async def get_centroid(repository: DataRepository, iso_2):
         # If no result found, return None
         return None, None
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_bounds(repository: DataRepository, iso_3):
@@ -107,7 +109,7 @@ async def get_bounds(repository: DataRepository, iso_3):
         # If no result found, return None
         return None
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_frequencies(repository: DataRepository):
@@ -125,7 +127,7 @@ async def get_frequencies(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_terrain(repository: DataRepository):
@@ -137,7 +139,8 @@ async def get_terrain(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+
 
 async def get_power(repository: DataRepository):
     query_name = "power"
@@ -148,7 +151,8 @@ async def get_power(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+
 
 async def get_vegetation(repository: DataRepository):
     query_name = "vegetation"
@@ -159,7 +163,7 @@ async def get_vegetation(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_backhaul(repository: DataRepository):
@@ -175,7 +179,7 @@ async def get_backhaul(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_midhaul(repository: DataRepository):
@@ -187,20 +191,22 @@ async def get_midhaul(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_defaults(repository: DataRepository):
     query_name = "defaults"
-    sql_query = """SELECT variable, value, min, max, step, unit, seq, variable as element, category, alt
-                 FROM defaults where category != 'na' order by seq"""
+    sql_query = (
+        "SELECT variable, value, min, max, step, unit, seq, variable as element, category, alt\n"
+        "                 FROM defaults where category != 'na' order by seq"
+    )
 
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_paf_facilities_charge(repository: DataRepository):
@@ -219,7 +225,7 @@ async def get_paf_facilities_charge(repository: DataRepository):
             # Return a default value or handle the case when data is not found
             return 0  # or raise an exception if this is a critical value
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_towers(repository: DataRepository):
@@ -231,7 +237,7 @@ async def get_towers(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_tower_details(repository: DataRepository):
@@ -249,7 +255,7 @@ async def get_tower_details(repository: DataRepository):
     try:
         return await repository.fetch_all(sql_query)
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_tech_data(repository: DataRepository):
@@ -261,7 +267,7 @@ async def get_tech_data(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_text(repository: DataRepository):
@@ -273,7 +279,7 @@ async def get_text(repository: DataRepository):
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_site_text_by_language(repository: DataRepository, lang: str):
@@ -303,16 +309,22 @@ async def get_site_text_by_language(repository: DataRepository, lang: str):
 
 
 async def get_non_users(repository: DataRepository, iso_3):
-    # Checks population distribution data to determine the percent of the population younger than ten years
-    # or older than eighty years so we can exclude them from the population of potential network users.
+    # Checks population distribution data to determine the percent of the population younger
+    # than ten years or older than eighty years so we can exclude them from the population
+    # of potential network users.
     query_name = "get_non_users"
     age_cats = [7, 71, 61, 65, 74, 70, 59]
-    sql_query = f"""
-    SELECT Location, SUM(CASE WHEN AgeId IN ({', '.join(map(str, age_cats))}) THEN Value ELSE 0 END) * 100.0 / SUM(Value) AS non_users
-    FROM unpop_2024
-    WHERE iso_3 = :iso_3
-    GROUP BY Location
-    """.replace("\n", " ").strip()
+    sql_query = (
+        (
+            f"\n    SELECT Location, SUM(CASE WHEN AgeId IN ({', '.join(map(str, age_cats))}) "
+            "THEN Value ELSE 0 END) * 100.0 / SUM(Value) AS non_users\n"
+            "    FROM unpop_2024\n"
+            "    WHERE iso_3 = :iso_3\n"
+            "    GROUP BY Location\n    "
+        )
+        .replace("\n", " ")
+        .strip()
+    )
 
     # Fetch Data
     try:
@@ -321,18 +333,17 @@ async def get_non_users(repository: DataRepository, iso_3):
         if data and data[0].get("non_users") is not None:
             return round(data[0]["non_users"], 1), False  # Return only the non_users percentage
         else:
-            data = 10
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return data, True
+            return 10, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_hh_size(repository: DataRepository, iso_code):
     query_name = "get_hh_size"
     iso_code = int(iso_code)
-    sql_query = f"""
+    sql_query = """
     SELECT avg_size FROM un_hh_size WHERE iso_code = :iso_code
     AND ref_date = (SELECT MAX(ref_date) FROM un_hh_size WHERE iso_code = :iso_code)
     """.replace("\n", " ").strip()
@@ -345,19 +356,19 @@ async def get_hh_size(repository: DataRepository, iso_code):
         if data and data[0].get("avg_size") is not None:
             return round(data[0]["avg_size"], 1), False  # Return only the avg hh size
         else:
-            data = 1
             logging.error(f"No data found for {query_name} with iso code: {iso_code}")
-            return data, True
+            return 1, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_gdp_cap(repository: DataRepository, iso_3):
     query_name = "get_gdp_cap"
-    sql_query = f"""
-    SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS gdp_per_cap FROM wb_gdp_cap WHERE iso_3 = :iso_3
-    """
+    sql_query = (
+        "\n    SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS gdp_per_cap "
+        "FROM wb_gdp_cap WHERE iso_3 = :iso_3\n    "
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
@@ -367,19 +378,19 @@ async def get_gdp_cap(repository: DataRepository, iso_3):
             theData = round(data[0]["gdp_per_cap"], 1)  # Return only the gdp per capita
             return theData, False
         else:
-            data = 10000
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return data, True
+            return 10000, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_inflation(repository: DataRepository, iso_3):
     query_name = "get_inflation"
-    sql_query = f"""
-    SELECT country, COALESCE(cy2024, cy2023, cy2022, cy2021, cy2020, cy2019) AS inflation FROM imf_inf_2024 WHERE iso_3 = :iso_3
-    """
+    sql_query = (
+        "\n    SELECT country, COALESCE(cy2024, cy2023, cy2022, cy2021, cy2020, cy2019) "
+        "AS inflation FROM imf_inf_2024 WHERE iso_3 = :iso_3\n    "
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
@@ -389,16 +400,16 @@ async def get_inflation(repository: DataRepository, iso_3):
             theData = round(data[0]["inflation"], 2)  # Return only the Inflation
             return theData, False
         else:
-            data = 10
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return data, True
+            return 10, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+
 
 async def get_labour_share(repository: DataRepository, iso_code):
     query_name = "get_labour_share"
-    sql_query = f"""
+    sql_query = """
     SELECT cy2024 as labour_share_pct from undesa_labour_share_gdp where GeoAreaCode = :iso_code
     """
     # Fetch Data
@@ -410,12 +421,11 @@ async def get_labour_share(repository: DataRepository, iso_code):
             theData = round(data[0]["labour_share_pct"], 1)  # Return only the Labour Share
             return theData, False
         else:
-            data = 50
             logging.error(f"No data found for {query_name} with iso_code: {iso_code}")
-            return data, True
+            return 50, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_corp_tax(repository: DataRepository, iso_3):
@@ -430,21 +440,19 @@ async def get_corp_tax(repository: DataRepository, iso_3):
             theData = round(data[0]["corp_tax_rate"], 2)  # Return only the corp tax rate
             return theData, False
         else:
-            data = 0
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return data, True
+            return 0, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
-
-
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_pop_growth_rate(repository: DataRepository, iso_3):
     query_name = "get_pop_growth_rate"
-    sql_query = f"""
-    SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS pop_growth_rate FROM wb_pop_growth WHERE iso_3 = :iso_3
-    """
+    sql_query = (
+        "\n    SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS pop_growth_rate "
+        "FROM wb_pop_growth WHERE iso_3 = :iso_3\n    "
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
@@ -454,19 +462,19 @@ async def get_pop_growth_rate(repository: DataRepository, iso_3):
             theData = round(data[0]["pop_growth_rate"], 1)  # Return only the pop growth rate
             return theData, False
         else:
-            data = 0.1
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return data, True
+            return 0.1, True
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_power_price(repository: DataRepository, iso_3):
     query_name = "get_power_price"
-    sql_query = f"""
-    SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014) AS power_price FROM wb_power_price WHERE iso_3 = :iso_3
-    """
+    sql_query = (
+        "\n    SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014) "
+        "AS power_price FROM wb_power_price WHERE iso_3 = :iso_3\n    "
+    )
     theData = 2  # Default to 2 dollars per kwh
     no_default = True
     # Fetch Data
@@ -474,13 +482,15 @@ async def get_power_price(repository: DataRepository, iso_3):
         data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
         # Ensure data is not empty and extract the first non_users field
         if data and data[0].get("power_price") is not None:
-            theData = round((data[0]["power_price"])/100, 1)  # Return only the power price in dollars
+            theData = round(
+                (data[0]["power_price"]) / 100, 1
+            )  # Return only the power price in dollars
             no_default = False
         else:
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
     return theData, no_default
 
@@ -488,10 +498,14 @@ async def get_power_price(repository: DataRepository, iso_3):
 async def get_power_install(repository: DataRepository, iso_3):
     # Return a likely power installation cost based on WB.DB.45 and GDP per Capita
     query_name = "get_power_install"
-    sql_query = f"""
-    SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014, cy2013, cy2012, cy2011, cy2010, cy2009) AS power_install FROM wb_power_install WHERE iso_3 = :iso_3
-    """
-    theData = 285.3  # Default value based on median of WB data available for power installation cost
+    sql_query = (
+        "\n    SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014, "
+        "cy2013, cy2012, cy2011, cy2010, cy2009) AS power_install "
+        "FROM wb_power_install WHERE iso_3 = :iso_3\n    "
+    )
+    theData = (
+        285.3  # Default value based on median of WB data available for power installation cost
+    )
     no_default = True
     # Fetch Data
     try:
@@ -505,9 +519,9 @@ async def get_power_install(repository: DataRepository, iso_3):
             logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
 
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
-    multiplier = theData/300  # Assume it's a third of the cost of a warehouse installation
+    multiplier = theData / 300  # Assume it's a third of the cost of a warehouse installation
     logging.info(f"multiplier is {multiplier}")
     gdp_cap, gdp_no_default = await get_gdp_cap(repository, iso_3)
     logging.info(f"gdp_cap is {gdp_cap}")
@@ -518,56 +532,60 @@ async def get_power_install(repository: DataRepository, iso_3):
 
 async def get_technologies(repository: DataRepository):
     query_name = "get_technology_names"
-    sql_query = "SELECT distinct(technology), element as technology_name FROM technology WHERE technology != 'None'"
+    sql_query = (
+        "SELECT distinct(technology), element as technology_name "
+        "FROM technology WHERE technology != 'None'"
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_network_types(repository: DataRepository):
     query_name = "get_network_types"
-    sql_query = "SELECT distinct(network_type), frequency, technology FROM technology where frequency > 0 order by network_type"
+    sql_query = (
+        "SELECT distinct(network_type), frequency, technology "
+        "FROM technology where frequency > 0 order by network_type"
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_networks(repository: DataRepository):
     query_name = "networks"
-    sql_query = "SELECT DISTINCT(network_type) from technology where frequency > 0 order by network_type"
+    sql_query = (
+        "SELECT DISTINCT(network_type) from technology where frequency > 0 order by network_type"
+    )
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
         # Extract just the network_type values from the response
         return [record["network_type"] for record in data if "network_type" in record]
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
-async def filter_technologies(repository: DataRepository, data: FrequencyData) -> List[FrequencyResponse]:
+async def filter_technologies(
+    repository: DataRepository, data: FrequencyData
+) -> list[FrequencyResponse]:
     query_name = "filter_technologies"
     if not data.frequencies or not data.technologies:
         return []
     frequency_parameters = {
-        f"frequency_{index}": frequency
-        for index, frequency in enumerate(data.frequencies)
+        f"frequency_{index}": frequency for index, frequency in enumerate(data.frequencies)
     }
     technology_parameters = {
-        f"technology_{index}": technology
-        for index, technology in enumerate(data.technologies)
+        f"technology_{index}": technology for index, technology in enumerate(data.technologies)
     }
-    frequency_placeholders = ", ".join(
-        f":{name}" for name in frequency_parameters
-    )
-    technology_placeholders = ", ".join(
-        f":{name}" for name in technology_parameters
-    )
+    frequency_placeholders = ", ".join(f":{name}" for name in frequency_parameters)
+    technology_placeholders = ", ".join(f":{name}" for name in technology_parameters)
     sql_query = (
         "SELECT frequency, network_type FROM technology "
         f"WHERE frequency IN ({frequency_placeholders}) "
@@ -581,25 +599,29 @@ async def filter_technologies(repository: DataRepository, data: FrequencyData) -
         )
         for record in records:
             grouped_data[record["frequency"]].append(record["network_type"])
-        return [FrequencyResponse(frequency=freq, network_types=types) for freq, types in grouped_data.items()]
+        return [
+            FrequencyResponse(frequency=freq, network_types=types)
+            for freq, types in grouped_data.items()
+        ]
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 async def get_solarstats(repository: DataRepository):
     query_name = "solarstats"
-    sql_query = """
-    SELECT
-    location, iso_2, latitude, longitude, min_sun, max_no_sun_days, annual_no_sun_days, avg_temp, min_temp, max_temp
-    FROM solarstats
-    """
+    sql_query = (
+        "\n    SELECT\n"
+        "    location, iso_2, latitude, longitude, min_sun, max_no_sun_days, "
+        "annual_no_sun_days, avg_temp, min_temp, max_temp\n"
+        "    FROM solarstats\n    "
+    )
 
     # Fetch Data
     try:
         data = await repository.fetch_all(sql_query)
         return data
     except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}")
+        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
 
 def safe_value(val):
@@ -611,10 +633,7 @@ def safe_value(val):
 def build_keyed_row(label: str, base_key: str, data_dict: dict) -> dict:
     return {
         "label": label,
-        **{
-            f"y{year}": safe_value(data_dict.get(f"{base_key}_y{year}"))
-            for year in range(1, 11)
-        }
+        **{f"y{year}": safe_value(data_dict.get(f"{base_key}_y{year}")) for year in range(1, 11)},
     }
 
 
@@ -645,12 +664,10 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
     power_price, power_price_no_default = await get_power_price(repository, iso_3)
     power_install, power_install_no_default = await get_power_install(repository, iso_3)
     labour_share, labour_share_no_default = await get_labour_share(repository, iso_code)
-    labour_share_pct = labour_share/100
+    labour_share_pct = labour_share / 100
     hh_income_week = round((gdp_cap * labour_share_pct * hh_size) / 52, 1)
     hh_income_week_no_default = (
-            gdp_cap_no_default
-            and hh_size_no_default
-            and labour_share_no_default
+        gdp_cap_no_default and hh_size_no_default and labour_share_no_default
     )
     paf_facilities_charge = await get_paf_facilities_charge(repository)
     labour_cost = round(((hh_income_week / 80) * 1.5), 1)
@@ -675,7 +692,7 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
         "hh_income_week": (hh_income_week, hh_income_week_no_default),
         "labour_cost": (labour_cost, labour_cost_no_default),
         "paf_usd_hour": (paf_usd_hour, paf_usd_hour_no_default),
-        "inflation": (inflation, inflation_no_default)
+        "inflation": (inflation, inflation_no_default),
     }
     logging.info(f"{updates}")
 

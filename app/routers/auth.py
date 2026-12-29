@@ -25,9 +25,7 @@ from app.services.reference_data import get_site_text_by_language
 from app.services.users import InvalidCredentials, InvalidResetCode
 
 router = APIRouter()
-templates = Jinja2Templates(
-    directory=Path(__file__).resolve().parents[1] / "templates"
-)
+templates = Jinja2Templates(directory=Path(__file__).resolve().parents[1] / "templates")
 LANDING_LANGUAGES = {"en": "English", "es": "Español"}
 
 
@@ -196,7 +194,7 @@ async def reset_password(
     async with minimum_authentication_response_time():
         try:
             await service.reset_password(code, password)
-        except (InvalidResetCode, ValueError):
+        except InvalidResetCode, ValueError:
             replacement_csrf_token = new_csrf_token()
             response = templates.TemplateResponse(
                 request=request,
@@ -210,6 +208,4 @@ async def reset_password(
             )
             set_csrf_cookie(response, replacement_csrf_token)
             return response
-        return RedirectResponse(
-            "/login?reset=complete", status_code=status.HTTP_303_SEE_OTHER
-        )
+        return RedirectResponse("/login?reset=complete", status_code=status.HTTP_303_SEE_OTHER)

@@ -36,9 +36,7 @@ def verify_csrf_token(request: Request, submitted_token: str | None) -> None:
         or not submitted_token
         or not hmac.compare_digest(cookie_token, submitted_token)
     ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Invalid CSRF token"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid CSRF token")
 
 
 def require_api_csrf(request: Request) -> None:
@@ -54,9 +52,7 @@ def require_same_origin(request: Request) -> None:
     expected_origin = f"{scheme}://{host}"
     source = request.headers.get("origin") or request.headers.get("referer")
     if not source:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin")
 
     parsed = urlsplit(source)
     if (
@@ -66,9 +62,7 @@ def require_same_origin(request: Request) -> None:
         or parsed.password is not None
         or f"{parsed.scheme}://{parsed.netloc}" != expected_origin
     ):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin"
-        )
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin")
 
 
 def set_csrf_cookie(response: Response, token: str) -> None:

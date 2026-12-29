@@ -60,6 +60,7 @@ def render_markdown_document(filename: str) -> str:
     markdown_source = (DOCUMENTS_DIRECTORY / filename).read_text(encoding="utf-8")
     return markdown(markdown_source, extensions=["extra", "toc"])
 
+
 class FaqAccordionTreeprocessor(Treeprocessor):
     """Group level-two headings and their content into FAQ disclosures."""
 
@@ -71,9 +72,7 @@ class FaqAccordionTreeprocessor(Treeprocessor):
         answer = None
         for child in children:
             if child.tag == "h2":
-                details = SubElement(
-                    root, "details", {"class": "faq-item", "name": "faq"}
-                )
+                details = SubElement(root, "details", {"class": "faq-item", "name": "faq"})
                 summary = SubElement(details, "summary")
                 summary.append(child)
                 answer = SubElement(details, "div", {"class": "faq-answer"})
@@ -85,9 +84,7 @@ class FaqAccordionTreeprocessor(Treeprocessor):
 
 class FaqAccordionExtension(Extension):
     def extendMarkdown(self, md) -> None:
-        md.treeprocessors.register(
-            FaqAccordionTreeprocessor(md), "faq_accordion", 1
-        )
+        md.treeprocessors.register(FaqAccordionTreeprocessor(md), "faq_accordion", 1)
 
 
 def render_faq_document(filename: str) -> str:
@@ -113,12 +110,13 @@ ui_router = APIRouter()
 templates = Jinja2Templates(directory=Path(__file__).resolve().parent / "templates")
 spaTemplates = Jinja2Templates(directory=REPOSITORY_ROOT / "spa/dist")
 
+
 @ui_router.get("/", response_class=HTMLResponse, include_in_schema=False)
 async def get_spa(
     request: Request,
     repository: DataRepositoryDependency,
     current_user: CurrentSessionUser,
-    lang: str = 'en',
+    lang: str = "en",
     ajax: bool = Query(False),
 ):
     try:
@@ -126,7 +124,7 @@ async def get_spa(
         country_data = await get_countries(repository)
         # Get the UI text for the selected language
         text_data = await get_text(repository)
-        selected_text = {item['element']: item[lang] for item in text_data}
+        selected_text = {item["element"]: item[lang] for item in text_data}
         frequencies = await get_frequencies(repository)
         technologies = await get_technologies(repository)
         midhaul_data = await get_midhaul(repository)
@@ -178,18 +176,20 @@ async def get_spa(
         if settings.csrf_cookie_name not in request.cookies:
             set_csrf_cookie(response, csrf_token)
         return response
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load application data")
-        raise HTTPException(status_code=500, detail="Failed to load application data")
+        raise HTTPException(status_code=500, detail="Failed to load application data") from exc
 
 
 @ui_router.get("/app", include_in_schema=False)
 async def legacy_application_route():
     return RedirectResponse("/", status_code=status.HTTP_303_SEE_OTHER)
 
+
 class ModelQuery(BaseModel):
     iso_3: str
     lang: str
+
 
 @ui_router.post(
     "/spa-query",
@@ -207,13 +207,13 @@ async def documentation_page(
     request: Request,
     repository: DataRepositoryDependency,
     current_user: CurrentSessionUser,
-    lang: str = 'en',
+    lang: str = "en",
     embedded: bool = Query(False),
 ):
     try:
         # Get the UI text for the selected language
         text_data = await get_text(repository)
-        selected_text = {item['element']: item[lang] for item in text_data}
+        selected_text = {item["element"]: item[lang] for item in text_data}
 
         documentation_content = await asyncio.to_thread(
             render_markdown_document,
@@ -231,9 +231,9 @@ async def documentation_page(
                 "documentation_content": documentation_content,
             },
         )
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load documentation")
-        raise HTTPException(status_code=500, detail="Failed to load documentation")
+        raise HTTPException(status_code=500, detail="Failed to load documentation") from exc
 
 
 @ui_router.get("/qsg", response_class=HTMLResponse, include_in_schema=False)
@@ -241,13 +241,13 @@ async def qsg_page(
     request: Request,
     repository: DataRepositoryDependency,
     current_user: CurrentSessionUser,
-    lang: str = 'en',
+    lang: str = "en",
     embedded: bool = Query(False),
 ):
     try:
         # Get the UI text for the selected language
         text_data = await get_text(repository)
-        selected_text = {item['element']: item[lang] for item in text_data}
+        selected_text = {item["element"]: item[lang] for item in text_data}
 
         qsg_content = await asyncio.to_thread(render_markdown_document, "qsg.md")
 
@@ -262,9 +262,9 @@ async def qsg_page(
                 "qsg_content": qsg_content,
             },
         )
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load Quick Start Guide")
-        raise HTTPException(status_code=500, detail="Failed to load Quick Start Guide")
+        raise HTTPException(status_code=500, detail="Failed to load Quick Start Guide") from exc
 
 
 @ui_router.get("/faq", response_class=HTMLResponse, include_in_schema=False)
@@ -272,13 +272,13 @@ async def faq_page(
     request: Request,
     repository: DataRepositoryDependency,
     current_user: CurrentSessionUser,
-    lang: str = 'en',
+    lang: str = "en",
     embedded: bool = Query(False),
 ):
     try:
         # Get the UI text for the selected language
         text_data = await get_text(repository)
-        selected_text = {item['element']: item[lang] for item in text_data}
+        selected_text = {item["element"]: item[lang] for item in text_data}
 
         faq_content = await asyncio.to_thread(render_faq_document, "faq.md")
 
@@ -293,9 +293,9 @@ async def faq_page(
                 "faq_content": faq_content,
             },
         )
-    except Exception:
+    except Exception as exc:
         logging.exception("Failed to load FAQ")
-        raise HTTPException(status_code=500, detail="Failed to load FAQ")
+        raise HTTPException(status_code=500, detail="Failed to load FAQ") from exc
 
 
 @ui_router.get("/health", include_in_schema=False)
@@ -317,7 +317,7 @@ async def api_documentation(request: Request, current_user: CurrentSessionUser):
     if current_user.is_admin:
         admin_link = (
             '<a href="/manage-users" style="color:#000;background:#fff;'
-            'border:1px solid #ccc;border-radius:4px;padding:.5em .75em;'
+            "border:1px solid #ccc;border-radius:4px;padding:.5em .75em;"
             'text-decoration:none">Admin Panel</a>'
         )
     navigation = (
@@ -332,7 +332,7 @@ async def api_documentation(request: Request, current_user: CurrentSessionUser):
         '<button type="submit" style="background:#fff;border:1px solid #ccc;border-radius:4px;'
         'padding:.5em .75em;cursor:pointer">Sign out</button></form></nav>'
     )
-    body = swagger.body.decode("utf-8").replace("<body>", f"<body>{navigation}", 1)
+    body = bytes(swagger.body).decode("utf-8").replace("<body>", f"<body>{navigation}", 1)
     return HTMLResponse(body, headers={"Cache-Control": "no-store"})
 
 

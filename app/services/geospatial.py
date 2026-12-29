@@ -2,8 +2,9 @@ import asyncio
 import hashlib
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping, Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -19,7 +20,6 @@ from app.config import (
 )
 from app.schemas.modeling import LocationData
 from app.services.geojson_cache import GeoJSONCache
-
 
 GEOSPATIAL_API_ERROR_DETAIL = (
     "The model could not be processed because an API doesn't have data on the location"
@@ -45,13 +45,9 @@ class CoverageService(Protocol):
         target_height_agl_m: float,
     ) -> dict[str, Any]: ...
 
-    async def land_cover_fractions(
-        self, geojson: Mapping[str, Any]
-    ) -> dict[str, float]: ...
+    async def land_cover_fractions(self, geojson: Mapping[str, Any]) -> dict[str, float]: ...
 
-    async def population(
-        self, iso_3: str, geojson: Mapping[str, Any]
-    ) -> float: ...
+    async def population(self, iso_3: str, geojson: Mapping[str, Any]) -> float: ...
 
 
 class GeospatialClient:
@@ -79,7 +75,7 @@ class GeospatialClient:
         self.viewshed_cache = viewshed_cache
 
     @classmethod
-    def from_config(cls) -> "GeospatialClient":
+    def from_config(cls) -> GeospatialClient:
         return cls(
             httpx.AsyncClient(
                 timeout=GEOSPATIAL_API_TIMEOUT_SECONDS,
@@ -94,7 +90,7 @@ class GeospatialClient:
             viewshed_cache=GeoJSONCache(GEOJSON_CACHE_DIRECTORY),
         )
 
-    async def __aenter__(self) -> "GeospatialClient":
+    async def __aenter__(self) -> GeospatialClient:
         return self
 
     async def __aexit__(self, *_args) -> None:
@@ -115,7 +111,7 @@ class GeospatialClient:
         except httpx.HTTPStatusError as exc:
             try:
                 detail = response.json().get("detail")
-            except (ValueError, AttributeError):
+            except ValueError, AttributeError:
                 detail = None
             suffix = f": {detail}" if detail else ""
             raise GeospatialServiceError(
@@ -125,13 +121,9 @@ class GeospatialClient:
         try:
             body = response.json()
         except ValueError as exc:
-            raise GeospatialServiceError(
-                f"{service} API returned invalid JSON"
-            ) from exc
+            raise GeospatialServiceError(f"{service} API returned invalid JSON") from exc
         if not isinstance(body, dict):
-            raise GeospatialServiceError(
-                f"{service} API returned a non-object response"
-            )
+            raise GeospatialServiceError(f"{service} API returned a non-object response")
         return body
 
     async def viewshed(
@@ -195,9 +187,7 @@ class GeospatialClient:
             and isinstance(properties.get("visible_area_sq_km"), (int, float))
         )
 
-    async def land_cover_fractions(
-        self, geojson: Mapping[str, Any]
-    ) -> dict[str, float]:
+    async def land_cover_fractions(self, geojson: Mapping[str, Any]) -> dict[str, float]:
         headers = self._headers("ESA WorldCover", self.esawc_url, self.esawc_token)
         try:
             response = await self.http_client.post(
@@ -212,9 +202,7 @@ class GeospatialClient:
                 },
             )
         except httpx.HTTPError as exc:
-            raise GeospatialServiceError(
-                "ESA WorldCover API request failed"
-            ) from exc
+            raise GeospatialServiceError("ESA WorldCover API request failed") from exc
 
         body = self._response_object("ESA WorldCover", response)
         try:
@@ -224,9 +212,7 @@ class GeospatialClient:
                 "ESA WorldCover API returned invalid land-cover fractions"
             ) from exc
 
-    async def population(
-        self, iso_3: str, geojson: Mapping[str, Any]
-    ) -> float:
+    async def population(self, iso_3: str, geojson: Mapping[str, Any]) -> float:
         headers = self._headers("WorldPop", self.wpop_url, self.wpop_token)
         try:
             response = await self.http_client.post(
@@ -247,9 +233,7 @@ class GeospatialClient:
         body = self._response_object("WorldPop", response)
         pop = body.get("pop")
         if not isinstance(pop, (int, float)) or pop < 0:
-            raise GeospatialServiceError(
-                "WorldPop API returned an invalid population"
-            )
+            raise GeospatialServiceError("WorldPop API returned an invalid population")
         return float(pop)
 
 
@@ -271,13 +255,7 @@ def free_space_cell_radius_km(
     if nominal_freq_mhz <= 0:
         raise ValueError("nominal frequency must be greater than zero")
     return 10 ** (
-        (
-            max_path_loss
-            - vegetation_loss
-            - 32.44
-            - (20 * math.log10(nominal_freq_mhz))
-        )
-        / 20
+        (max_path_loss - vegetation_loss - 32.44 - (20 * math.log10(nominal_freq_mhz))) / 20
     )
 
 
@@ -297,16 +275,11 @@ def circle_geojson(
         bearing = index * 2 * math.pi / point_count
         point_latitude = math.asin(
             math.sin(latitude_radians) * math.cos(angular_distance)
-            + math.cos(latitude_radians)
-            * math.sin(angular_distance)
-            * math.cos(bearing)
+            + math.cos(latitude_radians) * math.sin(angular_distance) * math.cos(bearing)
         )
         point_longitude = longitude_radians + math.atan2(
-            math.sin(bearing)
-            * math.sin(angular_distance)
-            * math.cos(latitude_radians),
-            math.cos(angular_distance)
-            - math.sin(latitude_radians) * math.sin(point_latitude),
+            math.sin(bearing) * math.sin(angular_distance) * math.cos(latitude_radians),
+            math.cos(angular_distance) - math.sin(latitude_radians) * math.sin(point_latitude),
         )
         longitude_degrees = (math.degrees(point_longitude) + 540) % 360 - 180
         coordinates.append([longitude_degrees, math.degrees(point_latitude)])
@@ -333,7 +306,7 @@ async def calculate_coverage_population(
 
     if technology_family in {"GPON", "PAF"}:
         cell_radius_km = location.radius
-        sector_coverage_sqkm = math.pi * cell_radius_km ** 2
+        sector_coverage_sqkm = math.pi * cell_radius_km**2
         geojson = circle_geojson(
             location.longitude,
             location.latitude,
@@ -383,9 +356,7 @@ async def calculate_coverage_population(
                 target_height_agl_m=target_height_agl_m,
             )
 
-        sector_coverage_sqkm = float(
-            geojson["properties"]["visible_area_sq_km"]
-        )
+        sector_coverage_sqkm = float(geojson["properties"]["visible_area_sq_km"])
     else:
         raise ValueError(f"Unsupported technology family: {technology_family}")
 
