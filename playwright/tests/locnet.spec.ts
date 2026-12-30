@@ -34,9 +34,15 @@ test("lists and loads example data", async ({ page }) => {
 
   await expect(examples.locator("option")).toHaveText([
     "Load Example Data",
+    "Benin Example",
+    "Cambodia Example",
+    "Cambodia Small Village Example",
     "Indonesia Example",
+    "Nepal Example",
+    "Nepal Service Providers Example",
     "Peru Example",
     "Philippines Example",
+    "Tonga Example",
   ]);
 
   await examples.selectOption("indonesia_example.json");

@@ -5,6 +5,9 @@ pytest-asyncio>=1.0,<2.0
 pytest-cov>=7.0,<8.0
 ruff==0.17.7
 mypy==1.20.2
+pandas-stubs==2.3.3.260113
+types-pytz==2026.6.0.20261223
+types-pyasn1==0.6.0.20261226
 types-python-jose==3.5.0.20260408
 types-Markdown==3.11.5.20261229
 types-requests==2.33.0.20261030
