@@ -39,6 +39,13 @@ class DataRepository:
         result = await self.session.execute(text(sql_query), parameters or {})
         return [dict(row) for row in result.mappings().all()]
 
+    async def network_types_for_family(self, family: str) -> set[str]:
+        result = await self.session.scalars(
+            text("SELECT network_type FROM technology WHERE technology = :family"),
+            {"family": family},
+        )
+        return set(result)
+
     async def get_solar_cache_records(
         self,
         latitude: float,

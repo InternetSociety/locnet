@@ -3,6 +3,7 @@ import re
 
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
 from app.config import (
@@ -29,7 +30,6 @@ from app.services.reference_data import (
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates/")
-logging.basicConfig(level=logging.INFO)
 
 
 @router.get(
@@ -939,9 +939,14 @@ async def proxy_tiles(path: str, request: Request):
     try:
         async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
             upstream = await client.get(upstream_url, params=params, headers=headers)
-    except httpx.HTTPError as e:
-        logging.error(f"Error proxying tile request to {upstream_url}: {e}")
-        raise HTTPException(status_code=502, detail="Error fetching map tiles.") from e
+    except (httpx.HTTPError, httpx.InvalidURL, httpx.StreamError) as exc:
+        logging.error("MapTiler request failed: %s", type(exc).__name__)
+        if not isinstance(exc, httpx.HTTPError):
+            return PlainTextResponse("Internal Server Error", status_code=500)
+        raise HTTPException(status_code=502, detail="Error fetching map tiles.") from exc
+
+    if upstream.status_code >= 400:
+        logging.error("MapTiler returned HTTP %d", upstream.status_code)
 
     content_type = upstream.headers.get("content-type", "application/octet-stream")
     content = upstream.content

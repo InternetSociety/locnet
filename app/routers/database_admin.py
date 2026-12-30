@@ -1,8 +1,10 @@
 """Administrator-only access to the database editor."""
 
+import logging
+
 import httpx
 from fastapi import APIRouter, HTTPException, Request, Response, status
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 
 from app.dependencies import CurrentSessionUser, DatabaseEditorClient, get_current_admin_user
 from app.security import require_same_origin
@@ -30,5 +32,8 @@ async def database_editor(
         require_same_origin(request)
     try:
         return await forward_editor_request(request, client)
-    except httpx.RequestError as exc:
+    except (httpx.HTTPError, httpx.InvalidURL, httpx.StreamError) as exc:
+        logging.error("sqlite-web request failed: %s", type(exc).__name__)
+        if not isinstance(exc, httpx.RequestError):
+            return PlainTextResponse("Internal Server Error", status_code=500)
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY) from exc

@@ -366,6 +366,18 @@ def _parse_hybrid_nasa_solar_stats(payload: Any) -> dict[str, float]:
     }
 
 
+def _log_nasa_failure(exc: Exception, latitude: float, longitude: float) -> None:
+    response = exc.response if isinstance(exc, requests.RequestException) else None
+    if response is not None and response.status_code >= 400:
+        logger.warning(
+            "NASA POWER request failed: %s HTTP %d", type(exc).__name__, response.status_code
+        )
+    else:
+        logger.warning(
+            "NASA POWER request failed for %s, %s: %s", latitude, longitude, type(exc).__name__
+        )
+
+
 def _get_nasa_solar_stats(latitude: float, longitude: float) -> dict[str, float]:
     url = (
         f"{NASA_POWER_URL}?parameters=SI_EF_TILTED_SURFACE,EQUIV_NO_SUN_CONSEC_07,T2M"
@@ -377,7 +389,7 @@ def _get_nasa_solar_stats(latitude: float, longitude: float) -> dict[str, float]
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
+        _log_nasa_failure(exc, latitude, longitude)
         raise _nasa_power_error() from exc
 
     return _parse_nasa_solar_stats(payload)
@@ -394,7 +406,7 @@ def _get_nasa_mains_solar_stats(latitude: float, longitude: float) -> dict[str, 
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
+        _log_nasa_failure(exc, latitude, longitude)
         raise _nasa_power_error() from exc
 
     return _parse_mains_nasa_solar_stats(payload)
@@ -411,7 +423,7 @@ def _get_nasa_hybrid_solar_stats(latitude: float, longitude: float) -> dict[str,
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
+        _log_nasa_failure(exc, latitude, longitude)
         raise _nasa_power_error() from exc
 
     return _parse_hybrid_nasa_solar_stats(payload)
