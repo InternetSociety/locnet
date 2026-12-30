@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
+    database_editor_url: str = "http://sqlite-web:8080"
     seed_database_path: Path = Path("app/data/app.db")
     jwt_secret: SecretStr = SecretStr("")
     jwt_algorithm: str = "HS256"

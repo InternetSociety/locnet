@@ -23,6 +23,7 @@ from app.dependencies import (
     get_current_api_principal,
 )
 from app.error_handlers import user_service_error_handler
+from app.middleware import RequestSizeLimit
 from app.routers import auth, database_admin, lookups, users
 from app.routers.builder import router as builder_router
 from app.security import new_csrf_token, require_api_csrf, set_csrf_cookie
@@ -361,6 +362,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
+    application.add_middleware(RequestSizeLimit)
     application.mount(
         "/static",
         StaticFiles(directory=REPOSITORY_ROOT / "static"),

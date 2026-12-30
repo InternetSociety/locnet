@@ -40,7 +40,7 @@ docker compose run --rm playwright npm ci
 docker compose run --rm playwright npm test
 ```
 
-The Compose configuration must publish the application port. Uvicorn must listen on `0.0.0.0` inside the container.
+The example Compose configuration must publish the application port on `127.0.0.1` only. Uvicorn must listen on `0.0.0.0` inside the container.
 Do not commit `docker-compose.yml` or `.env`. Commit `docker-compose.yml.example`, `.env.example`, `Dockerfile`, and `.dockerignore`.
 
 ## Core architecture
@@ -96,7 +96,7 @@ playwright/
 * The SPA and Playwright packages must declare the supported Node.js engine and reject an incompatible engine.
 * A major-version upgrade requires an update to this standard and a passing backend, frontend, and Playwright test suite.
 
-The current approved patch versions are React and React DOM 19.2.8, TypeScript 5.9.3, Vite 8.1.5, and Playwright 1.61.1.
+The current approved patch versions are React and React DOM 19.2.8, TypeScript 5.9.3, Vite 8.4.6, and Playwright 1.61.1.
 
 ### Layer rules
 
@@ -123,6 +123,16 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 * Do not bake a secret into an image.
 * Do not hardcode a production credential or database path.
 * Containers must use Compose service names for network connections. They must not use `localhost` for another container.
+
+### Reverse proxy and public address
+
+* The application container serves HTTP. A reverse proxy or a tunnel in front of the application supplies HTTPS.
+* The application needs no web server of its own in front of it. The Compose configuration has no proxy service.
+* The reverse proxy must send the public host name in the `Host` header and the public scheme in the `X-Forwarded-Proto` header.
+* The application must read the public host name only from the `Host` header. It must ignore the `X-Forwarded-Host` header.
+* The application must read the public scheme from the `X-Forwarded-Proto` header. When the header is absent, it uses the scheme of the request.
+* The setting `MAP_PUBLIC_BASE_URL` can hold the public address of the map-tile routes. When it is set, it takes precedence over the headers for that address.
+* The application must reject a request body larger than 1 MB with HTTP 413. This limit applies to every route.
 
 ### Local SQLite data
 
@@ -177,7 +187,7 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 | `POST` | `/users/{user_id}/toggle-active` | Administrator | Account activation or deactivation. |
 | `POST` | `/users/{user_id}/toggle-admin` | Administrator | Role change. |
 | `POST` | `/users/{user_id}/delete` | Administrator | User deletion. |
-| Any | `/admin/database/*` | Administrator session | Reverse-proxied sqlite-web editor for allowlisted application-data tables. |
+| Any | `/admin/database/*` | Administrator session | sqlite-web editor for allowlisted application-data tables, served through the application. |
 | Any | `/api/*` | Active API-enabled normal user's persistent token | External application API response. |
 | Any | `/web/api/*` | Public | Browser application service response, excluded from OpenAPI. |
 
@@ -210,10 +220,16 @@ Every `/api/*` request uses `Authorization: Bearer TOKEN`. Session cookies are n
 
 ### Administrator database editor
 
+`docs/features/database-editor.md` defines the editor.
+
 `/admin/database/` is a same-origin, administrator-only sqlite-web interface.
-Nginx applies an internal FastAPI `auth_request` check to every editor request,
-including assets. Anonymous requests redirect to `/login`; authenticated non-administrators
+The application applies its administrator check to every editor request,
+including assets, and then forwards the request to the `sqlite-web` service.
+Anonymous requests redirect to `/login`; authenticated non-administrators
 receive HTTP 403. Unsafe editor requests require a same-origin `Origin` or `Referer`.
+
+The application must not forward its session cookie or its CSRF cookie to the
+`sqlite-web` service. The `sqlite-web` service must not publish a port.
 
 The editor receives the runtime SQLite bind mount but may browse and edit only its
 explicit allowlist of application-data tables. Authentication tables and credentials
@@ -347,7 +363,7 @@ Define these reusable dependencies in `app/dependencies.py`:
 * `get_user_service` creates a service with the request repository and session.
 
 An anonymous API request must return HTTP 401 and `WWW-Authenticate: Bearer`.
-An anonymous protected UI request must redirect to `/login`. A disabled or unauthorized account must receive HTTP 403.
+An anonymous protected UI request must redirect to `/login`. A disabled account is treated as not signed in. A signed-in account without the required role must receive HTTP 403.
 
 ### Lifecycle rules
 
@@ -438,6 +454,12 @@ The test suite must cover these cases:
 * Swagger uses the equivalent light navigation and control layout.
 * UI mutations reject requests without valid CSRF protection.
 * Successful form routes return HTTP 303 and show the changed state.
+* Only an administrator session reaches the database editor. An anonymous editor request redirects to `/login`, and a non-administrator receives HTTP 403.
+* A cross-site editor request that changes data is rejected.
+* The application does not forward its session cookie or its CSRF cookie to the editor.
+* An editor request receives HTTP 502 when the editor service does not answer.
+* A request body larger than 1 MB receives HTTP 413.
+* The application ignores the `X-Forwarded-Host` header.
 
 Run all tests and checks through Docker Compose. The suite must run from a clean checkout without host dependencies.
 
@@ -454,7 +476,7 @@ Run all tests and checks through Docker Compose. The suite must run from a clean
 * Use Playwright web-first assertions and observable response or UI conditions.
 * Run Chromium on every change and Firefox in CI. WebKit may run as a scheduled compatibility check.
 * Retain traces, screenshots, and the HTML report for failed CI tests.
-* Browser tests must cover the anonymous SPA workflow, the unlinked sign-in route, sign-in, sign-out, failed and inactive sign-in, password recovery, Swagger and OpenAPI authorization, bearer-token enforcement, CSRF rejection, API enablement and revocation, role-based controls, and administrator lifecycle operations.
+* Browser tests must cover the anonymous SPA workflow, the unlinked sign-in route, sign-in, sign-out, failed and inactive sign-in, password recovery, Swagger and OpenAPI authorization, bearer-token enforcement, CSRF rejection, API enablement and revocation, role-based controls, administrator lifecycle operations, and the administrator database editor.
 
 ## Prohibited patterns
 
@@ -474,3 +496,5 @@ Run all tests and checks through Docker Compose. The suite must run from a clean
 * Global mutable application state.
 * State changes through `GET` routes.
 * Manual container changes that are absent from the repository.
+* A published port on the `sqlite-web` service.
+* A route to the database editor that does not pass through the application.

@@ -1,93 +1,196 @@
+import gzip
 import tempfile
 from pathlib import Path
 
+import httpx
 import pytest
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
+from app.dependencies import get_database_editor_client
 from app.repositories import UserRepository
 from app.services.users import UserService
 from database_admin.locnet_sqlite_web import _authorize, _require_runtime_database
 
-AUTH_PATH = "/_internal/database-authorize"
-PROXY_HEADERS = {
-    "X-Database-Auth-Request": "1",
-    "X-Original-URI": "/admin/database/defaults/content/",
-    "X-Original-Method": "GET",
-}
+EDITOR = "/admin/database/"
+ASSET = f"{EDITOR}static/css/bootstrap.min.css"
 
 
-async def _sign_in(client: AsyncClient, email: str, password: str) -> None:
+@pytest.fixture
+def editor_requests(application):
+    requests = []
+
+    def editor(request):
+        requests.append(request)
+        if request.url.path.endswith("/timeout"):
+            raise httpx.ReadTimeout("editor did not respond")
+        if request.url.path.endswith("/offline"):
+            raise httpx.ConnectError("connection refused")
+        if request.url.path.endswith("/import/"):
+            return httpx.Response(
+                302,
+                headers=[
+                    ("Location", f"{EDITOR}Power/content/"),
+                    ("Set-Cookie", "editor=a; Path=/admin/database/"),
+                    ("Set-Cookie", "display=b; Path=/admin/database/"),
+                    ("Content-Type", "application/octet-stream"),
+                    ("Content-Encoding", "gzip"),
+                    ("Connection", "X-Internal"),
+                    ("X-Internal", "private"),
+                ],
+                stream=httpx.ByteStream(gzip.compress(b"\x00response\xff")),
+            )
+        return httpx.Response(200, stream=httpx.ByteStream(b"editor"))
+
+    async def mock_client():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(editor)) as client:
+            yield client
+
+    application.dependency_overrides[get_database_editor_client] = mock_client
+    return requests
+
+
+async def _sign_in(client, database_session, *, is_admin):
+    user = await UserService(UserRepository(database_session)).create_user(
+        "person@example.com", "test password", is_admin=is_admin
+    )
     page = await client.get("/login")
     response = await client.post(
         "/login",
         data={
-            "email": email,
-            "password": password,
+            "email": user.email,
+            "password": "test password",
             "csrf_token": page.cookies[settings.csrf_cookie_name],
         },
     )
     assert response.status_code == 303
+    return user
 
 
-async def test_database_editor_authorizes_an_administrator_session(
-    client: AsyncClient, database_session: AsyncSession
+@pytest.fixture
+async def admin(client, database_session):
+    return await _sign_in(client, database_session, is_admin=True)
+
+
+@pytest.mark.parametrize("path", [EDITOR, ASSET])
+async def test_editor_requires_admin_even_for_assets(
+    client, database_session, editor_requests, path
 ):
-    await UserService(UserRepository(database_session)).create_user(
-        "admin@example.com", "administrator password", is_admin=True
+    for method in ("GET", "POST"):
+        response = await client.request(method, path)
+        assert response.status_code == 303
+        assert response.headers["location"] == "/login"
+
+    await _sign_in(client, database_session, is_admin=False)
+    assert (await client.get(path)).status_code == 403
+    assert editor_requests == []
+
+
+@pytest.mark.parametrize("path", [EDITOR, ASSET])
+async def test_disabled_administrator_loses_access(
+    client, database_session, admin, editor_requests, path
+):
+    assert (await client.get(path)).status_code == 200
+    admin.is_active = False
+    await database_session.flush()
+    response = await client.get(path)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/login"
+    assert len(editor_requests) == 1
+
+
+@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
+async def test_editor_checks_actual_method_and_origin(client, admin, editor_requests, method):
+    headers = {"X-Original-Method": "GET", "X-Forwarded-Host": "other.example"}
+    referer = {"Referer": "http://test/admin/database/Power/content/"}
+    for invalid in (
+        {},
+        {"Origin": "http://other.example", **referer},
+        {"Origin": "", **referer},
+        {"Referer": "https://["},
+    ):
+        response = await client.request(method, EDITOR, headers=headers | invalid)
+        assert response.status_code == 403
+    assert editor_requests == []
+
+    for valid in ({"Origin": "http://test"}, referer):
+        response = await client.request(method, EDITOR, headers=headers | valid)
+        assert response.status_code == 200
+    assert [request.method for request in editor_requests] == [method, method]
+
+
+async def test_editor_forwards_request_and_response(
+    client, database_session, editor_requests, monkeypatch
+):
+    monkeypatch.setattr(settings, "session_cookie_name", "custom_session")
+    monkeypatch.setattr(settings, "csrf_cookie_name", "custom_csrf")
+    await _sign_in(client, database_session, is_admin=True)
+    client.cookies.set("editor_pref", "compact")
+    path = f"{EDITOR}Table%20Name/import/?field=a%2Fb&field=a+b"
+    response = await client.post(
+        path,
+        content=b"\x00upload\xff",
+        headers={
+            "Origin": "http://test",
+            "Content-Type": "application/octet-stream",
+            "Connection": "X-Internal",
+            "X-Internal": "private",
+            "Authorization": "Bearer unused",
+            "X-Forwarded-Host": "other.example",
+        },
     )
-    await _sign_in(client, "admin@example.com", "administrator password")
 
-    response = await client.get(AUTH_PATH, headers=PROXY_HEADERS)
+    assert response.status_code == 302
+    assert response.headers["location"] == f"{EDITOR}Power/content/"
+    assert response.headers["content-type"] == "application/octet-stream"
+    assert response.headers["content-encoding"] == "gzip"
+    assert response.content == b"\x00response\xff"
+    assert response.cookies["editor"] == "a"
+    assert response.cookies["display"] == "b"
+    assert "x-internal" not in response.headers
+    (request,) = editor_requests
+    assert str(request.url) == f"http://sqlite-web:8080{path}"
+    assert request.method == "POST"
+    assert request.content == b"\x00upload\xff"
+    assert request.headers["content-type"] == "application/octet-stream"
+    assert request.headers["cookie"] == "editor_pref=compact"
+    for name in ("authorization", "x-forwarded-host", "x-internal"):
+        assert name not in request.headers
 
-    assert response.status_code == 204
+
+@pytest.mark.parametrize("failure", ["timeout", "offline"])
+async def test_editor_failure_is_isolated(client, admin, editor_requests, failure):
+    response = await client.get(EDITOR + failure)
+    assert response.status_code == 502
+    assert len(editor_requests) == 1
+    assert (await client.get("/health")).status_code == 200
 
 
-async def test_database_editor_rejects_anonymous_and_non_administrator_sessions(
-    client: AsyncClient, database_session: AsyncSession
-):
-    anonymous = await client.get(AUTH_PATH, headers=PROXY_HEADERS)
-    assert anonymous.status_code == 401
+@pytest.mark.parametrize("streamed", [False, True])
+async def test_editor_body_limit_before_forwarding(client, admin, editor_requests, streamed):
+    limit = b"x" * 1_000_000
 
-    await UserService(UserRepository(database_session)).create_user(
-        "person@example.com", "normal user password"
+    async def chunks(data):
+        yield data[:500_000]
+        yield data[500_000:]
+
+    for data, expected in [(limit, 200), (limit + b"x", 413)]:
+        response = await client.post(
+            EDITOR,
+            headers={"Origin": "http://test"},
+            content=chunks(data) if streamed else data,
+        )
+        assert ("content-length" in response.request.headers) is not streamed
+        assert response.status_code == expected
+    assert len(editor_requests) == 1
+    assert editor_requests[0].content == limit
+
+
+async def test_old_authorization_endpoint_is_gone(client):
+    response = await client.get(
+        "/_internal/database-authorize",
+        headers={"X-Database-Auth-Request": "1", "X-Original-URI": EDITOR},
     )
-    await _sign_in(client, "person@example.com", "normal user password")
-    non_administrator = await client.get(AUTH_PATH, headers=PROXY_HEADERS)
-    assert non_administrator.status_code == 403
-
-
-async def test_database_editor_rejects_cross_origin_mutations(
-    client: AsyncClient, database_session: AsyncSession
-):
-    await UserService(UserRepository(database_session)).create_user(
-        "admin@example.com", "administrator password", is_admin=True
-    )
-    await _sign_in(client, "admin@example.com", "administrator password")
-
-    headers = {
-        **PROXY_HEADERS,
-        "X-Original-Method": "POST",
-        "Origin": "https://attacker.example",
-        "X-Forwarded-Host": "test",
-        "X-Forwarded-Proto": "http",
-    }
-    assert (await client.post(AUTH_PATH, headers=headers)).status_code == 403
-
-    headers["Origin"] = "http://test"
-    assert (await client.post(AUTH_PATH, headers=headers)).status_code == 204
-
-    headers.pop("Origin")
-    headers["X-Forwarded-Host"] = "test:8000"
-    headers["Referer"] = "http://test:8000/admin/database/Text/update/NA==/"
-    assert (await client.post(AUTH_PATH, headers=headers)).status_code == 204
-
-
-async def test_database_authorization_endpoint_is_not_a_public_route(
-    client: AsyncClient,
-):
-    assert (await client.get(AUTH_PATH)).status_code == 404
+    assert response.status_code == 404
 
 
 def test_sqlite_web_authorizer_allows_application_data_but_not_credentials_or_ddl():
