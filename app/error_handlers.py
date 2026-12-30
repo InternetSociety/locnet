@@ -15,6 +15,10 @@ from app.services.users import (
 )
 
 
+async def facility_only_network_error_handler(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": str(error)}, status.HTTP_400_BAD_REQUEST)
+
+
 async def user_service_error_handler(
     request: Request,
     error: Exception,

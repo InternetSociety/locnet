@@ -13,6 +13,7 @@ from app.services.geospatial import (
     GeospatialServiceError,
 )
 from app.services.modeling import modeler
+from app.services.network_validation import validate_access_technologies
 
 router = APIRouter()
 
@@ -195,5 +196,5 @@ async def modeler_api(
         ],
     ),
 ):
-    # Use the modeler_logic function to get the result
+    await validate_access_technologies(input_data, repository)
     return await modeler_logic(input_data, repository)

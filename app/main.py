@@ -22,11 +22,12 @@ from app.dependencies import (
     DataRepositoryDependency,
     get_current_api_principal,
 )
-from app.error_handlers import user_service_error_handler
+from app.error_handlers import facility_only_network_error_handler, user_service_error_handler
 from app.middleware import RequestSizeLimit
 from app.routers import auth, database_admin, lookups, users
 from app.routers.builder import router as builder_router
 from app.security import new_csrf_token, require_api_csrf, set_csrf_cookie
+from app.services.network_validation import FacilityOnlyNetworkError
 from app.services.reference_data import (
     get_backhaul,
     get_countries,
@@ -406,6 +407,7 @@ def create_app() -> FastAPI:
     application.include_router(users.router)
     application.include_router(database_admin.router)
     application.include_router(ui_router)
+    application.add_exception_handler(FacilityOnlyNetworkError, facility_only_network_error_handler)
     application.add_exception_handler(UserServiceError, user_service_error_handler)
     return application
 
