@@ -116,3 +116,46 @@ test("a place outside the country is clamped without applying a pending radius",
   await expect(page.getByTestId("location-0-longitude")).toHaveValue(String(bbox_west));
   await expect(radius).toHaveValue("5");
 });
+
+test("old results disappear while a different country's bounds load", async ({ page }) => {
+  await openPicker(page);
+  const input = page.getByRole("searchbox");
+  await input.fill("Bali");
+  await input.press("Enter");
+  const result = page.getByRole("button", { name: "Bali, Indonesia", exact: true });
+  await expect(result).toBeVisible();
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/web/api/bounds/PER", async (route) => {
+    await held;
+    await route.continue();
+  });
+  try {
+    const pending = page.waitForRequest("**/web/api/bounds/PER");
+    await page.getByTestId("sel_country").selectOption("PER");
+    await pending;
+    await expect(result).toHaveCount(0);
+    await expect(input).toHaveCount(0);
+  } finally {
+    release();
+  }
+  await expect(input).toBeVisible();
+});
+
+test("selecting the same place restores cleared coordinate fields", async ({ page }) => {
+  await openPicker(page);
+  const input = page.getByRole("searchbox");
+  await input.fill("Bali");
+  const latitude = page.getByTestId("location-0-latitude");
+  const longitude = page.getByTestId("location-0-longitude");
+  const choose = async () => {
+    await input.press("Enter");
+    await page.getByRole("button", { name: "Bali, Indonesia", exact: true }).click();
+  };
+  await choose();
+  await latitude.clear();
+  await longitude.clear();
+  await choose();
+  await expect(latitude).toHaveValue("-8.409518");
+  await expect(longitude).toHaveValue("115.188916");
+});

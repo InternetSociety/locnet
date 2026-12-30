@@ -114,7 +114,8 @@ export const RenderLocationPicker = ({
   defaultLongitude,
   defaultRadius = DEFAULT_RADIUS_KM,
 }: RenderLocationPickerProps) => {
-  const { useFormAndModel } = useStaticFormTsContext();
+  const { useFormAndModel, useWatchModelStore } = useStaticFormTsContext();
+  const country = useWatchModelStore('root.iso_3', '');
   const { lang } = useIntl();
   const attachControls = useMapControls();
   const boundsData = useBoundsData();
@@ -268,7 +269,7 @@ export const RenderLocationPicker = ({
       setLatitude(lat);
       setLongitude(lng);
       markerRef.current?.setLngLat([lng, lat]);
-      return updateRadiusOverlay(lng, lat);
+      return { lat, lng, circle: updateRadiusOverlay(lng, lat) };
     },
     [setLatitude, setLongitude, updateRadiusOverlay],
   );
@@ -468,14 +469,18 @@ export const RenderLocationPicker = ({
       <h3 className={styles.locationPickerHeading}>
         <Text intlId="location_picker" />
       </h3>
-      {boundsData && (
+      {boundsData && boundsData.iso_3 === country && (
         <PlaceSearch
           key={`${boundsData.iso_3}-${lang}`}
           iso3={boundsData.iso_3}
           lang={lang}
           onSelect={({ longitude, latitude }) => {
-            const circle = applyMarkerPosition(longitude, latitude);
-            if (circle) fitRadiusOverlay(circle, true);
+            const position = applyMarkerPosition(longitude, latitude);
+            if (!position) return;
+            // A cleared field can still have the selected value in the model.
+            setLatText(String(position.lat));
+            setLonText(String(position.lng));
+            fitRadiusOverlay(position.circle, true);
           }}
         />
       )}
