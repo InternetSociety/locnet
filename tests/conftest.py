@@ -27,7 +27,11 @@ def upgrade_test_database(database_url: str) -> None:
     original_database_url = settings.database_url
     settings.database_url = database_url
     try:
-        alembic_config = Config(str(Path(__file__).parents[1] / "alembic.ini"))
+        # Loading alembic.ini here reconfigures logging and disables existing test loggers.
+        alembic_config = Config()
+        alembic_config.set_main_option(
+            "script_location", str(Path(__file__).parents[1] / "migrations")
+        )
         command.upgrade(alembic_config, "head")
     finally:
         settings.database_url = original_database_url

@@ -1,6 +1,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 import math
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -104,19 +105,20 @@ class GeospatialClient:
             )
         return {"Authorization": f"Bearer {token}"}
 
-    @staticmethod
-    def _response_object(service: str, response: httpx.Response) -> dict[str, Any]:
+    async def _post(self, service: str, url: str, **kwargs: Any) -> dict[str, Any]:
         try:
+            response = await self.http_client.post(url, **kwargs)
             response.raise_for_status()
-        except httpx.HTTPStatusError as exc:
-            try:
-                detail = response.json().get("detail")
-            except ValueError, AttributeError:
-                detail = None
-            suffix = f": {detail}" if detail else ""
-            raise GeospatialServiceError(
-                f"{service} API returned HTTP {response.status_code}{suffix}"
-            ) from exc
+        except (httpx.HTTPError, httpx.InvalidURL, httpx.StreamError) as exc:
+            # Neither the exception nor a provider's error detail is safe to log.
+            logging.error("%s API request failed: %s", service, type(exc).__name__)
+            if not isinstance(exc, httpx.HTTPError):
+                raise
+            if isinstance(exc, httpx.HTTPStatusError):
+                raise GeospatialServiceError(
+                    f"{service} API returned HTTP {exc.response.status_code}"
+                ) from exc
+            raise GeospatialServiceError(f"{service} API request failed") from exc
 
         try:
             body = response.json()
@@ -150,16 +152,12 @@ class GeospatialClient:
             if cached is not None:
                 await asyncio.to_thread(self.viewshed_cache.delete, cache_key)
 
-        try:
-            response = await self.http_client.post(
-                f"{self.glo30_url}/api/v1/viewsheds",
-                headers=headers,
-                json=request_body,
-            )
-        except httpx.HTTPError as exc:
-            raise GeospatialServiceError("GLO-30 API request failed") from exc
-
-        body = self._response_object("GLO-30", response)
+        body = await self._post(
+            "GLO-30",
+            f"{self.glo30_url}/api/v1/viewsheds",
+            headers=headers,
+            json=request_body,
+        )
         if not self._is_valid_viewshed(body):
             raise GeospatialServiceError("GLO-30 API returned invalid GeoJSON")
         if self.viewshed_cache is not None:
@@ -189,22 +187,18 @@ class GeospatialClient:
 
     async def land_cover_fractions(self, geojson: Mapping[str, Any]) -> dict[str, float]:
         headers = self._headers("ESA WorldCover", self.esawc_url, self.esawc_token)
-        try:
-            response = await self.http_client.post(
-                f"{self.esawc_url}/api/land-cover-geojson",
-                headers=headers,
-                files={
-                    "geojson_file": (
-                        "coverage.geojson",
-                        json.dumps(geojson).encode("utf-8"),
-                        "application/geo+json",
-                    )
-                },
-            )
-        except httpx.HTTPError as exc:
-            raise GeospatialServiceError("ESA WorldCover API request failed") from exc
-
-        body = self._response_object("ESA WorldCover", response)
+        body = await self._post(
+            "ESA WorldCover",
+            f"{self.esawc_url}/api/land-cover-geojson",
+            headers=headers,
+            files={
+                "geojson_file": (
+                    "coverage.geojson",
+                    json.dumps(geojson).encode("utf-8"),
+                    "application/geo+json",
+                )
+            },
+        )
         try:
             return {str(key): float(value) for key, value in body.items()}
         except (TypeError, ValueError) as exc:
@@ -214,23 +208,19 @@ class GeospatialClient:
 
     async def population(self, iso_3: str, geojson: Mapping[str, Any]) -> float:
         headers = self._headers("WorldPop", self.wpop_url, self.wpop_token)
-        try:
-            response = await self.http_client.post(
-                f"{self.wpop_url}/api/pop-shape",
-                params={"iso3": iso_3},
-                headers=headers,
-                files={
-                    "geojson_file": (
-                        "coverage.geojson",
-                        json.dumps(geojson).encode("utf-8"),
-                        "application/geo+json",
-                    )
-                },
-            )
-        except httpx.HTTPError as exc:
-            raise GeospatialServiceError("WorldPop API request failed") from exc
-
-        body = self._response_object("WorldPop", response)
+        body = await self._post(
+            "WorldPop",
+            f"{self.wpop_url}/api/pop-shape",
+            params={"iso3": iso_3},
+            headers=headers,
+            files={
+                "geojson_file": (
+                    "coverage.geojson",
+                    json.dumps(geojson).encode("utf-8"),
+                    "application/geo+json",
+                )
+            },
+        )
         pop = body.get("pop")
         if not isinstance(pop, (int, float)) or pop < 0:
             raise GeospatialServiceError("WorldPop API returned an invalid population")

@@ -157,6 +157,9 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 * Let unexpected exceptions reach the central error handler.
 * Log enough context to diagnose an unexpected error.
 * Never log a password, password hash, session JWT, persistent token, or secret.
+* Do not log the address of an outgoing request. An address can hold a credential. The map-tile address holds the API key.
+* Do not log the text of an exception that an HTTP library raises. The text can hold the address.
+* When an outgoing request fails, log the name of the outside service and the type of the exception.
 
 ### Route contract
 

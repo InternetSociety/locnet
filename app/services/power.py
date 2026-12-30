@@ -377,7 +377,9 @@ def _get_nasa_solar_stats(latitude: float, longitude: float) -> dict[str, float]
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
+        logger.warning(
+            "NASA POWER request failed for %s, %s: %s", latitude, longitude, type(exc).__name__
+        )
         raise _nasa_power_error() from exc
 
     return _parse_nasa_solar_stats(payload)
@@ -394,7 +396,9 @@ def _get_nasa_mains_solar_stats(latitude: float, longitude: float) -> dict[str, 
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
+        logger.warning(
+            "NASA POWER request failed for %s, %s: %s", latitude, longitude, type(exc).__name__
+        )
         raise _nasa_power_error() from exc
 
     return _parse_mains_nasa_solar_stats(payload)
@@ -411,7 +415,9 @@ def _get_nasa_hybrid_solar_stats(latitude: float, longitude: float) -> dict[str,
         response.raise_for_status()
         payload = response.json()
     except (requests.RequestException, ValueError) as exc:
-        logger.warning("NASA POWER request failed for %s, %s: %s", latitude, longitude, exc)
+        logger.warning(
+            "NASA POWER request failed for %s, %s: %s", latitude, longitude, type(exc).__name__
+        )
         raise _nasa_power_error() from exc
 
     return _parse_hybrid_nasa_solar_stats(payload)

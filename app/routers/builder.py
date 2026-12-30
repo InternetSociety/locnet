@@ -1,5 +1,6 @@
 import logging
 
+import httpx
 from fastapi import APIRouter, Body, HTTPException
 from fastapi.templating import Jinja2Templates
 
@@ -34,11 +35,15 @@ async def modeler_logic(
     except GeospatialConfigurationError as e:
         raise HTTPException(status_code=503, detail=str(e)) from e
     except GeospatialServiceError as e:
-        logging.error("Geospatial API failure: %s", e)
+        if not isinstance(e.__cause__, httpx.HTTPError):
+            logging.error("Geospatial API failure: %s", e)
         raise HTTPException(
             status_code=502,
             detail=GEOSPATIAL_API_ERROR_DETAIL,
         ) from e
+    except (httpx.InvalidURL, httpx.StreamError) as exc:
+        # The client has logged the service and failure type without a traceback.
+        raise HTTPException(status_code=500, detail="Internal server error") from exc
     except ValueError as e:
         logging.error(f"{e}")
         raise HTTPException(status_code=400, detail=str(e)) from e

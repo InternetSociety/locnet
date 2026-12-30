@@ -1,4 +1,5 @@
 import gzip
+import logging
 import tempfile
 from pathlib import Path
 
@@ -22,7 +23,7 @@ def editor_requests(application):
     def editor(request):
         requests.append(request)
         if request.url.path.endswith("/timeout"):
-            raise httpx.ReadTimeout("editor did not respond")
+            raise httpx.ReadTimeout(f"private-detail {request.url}")
         if request.url.path.endswith("/offline"):
             raise httpx.ConnectError("connection refused")
         if request.url.path.endswith("/import/"):
@@ -157,12 +158,27 @@ async def test_editor_forwards_request_and_response(
         assert name not in request.headers
 
 
-@pytest.mark.parametrize("failure", ["timeout", "offline"])
-async def test_editor_failure_is_isolated(client, admin, editor_requests, failure):
+async def test_editor_success_omits_upstream_address(client, admin, editor_requests, caplog):
+    caplog.set_level(logging.INFO)
+    response = await client.get(EDITOR)
+    assert response.status_code == 200
+    (request,) = editor_requests
+    assert request.url.host not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "failure, error", [("timeout", "ReadTimeout"), ("offline", "ConnectError")]
+)
+async def test_editor_failure_is_isolated(client, admin, editor_requests, failure, error, caplog):
+    caplog.set_level(logging.INFO)
     response = await client.get(EDITOR + failure)
     assert response.status_code == 502
     assert len(editor_requests) == 1
     assert (await client.get("/health")).status_code == 200
+    assert any("sqlite-web" in message and error in message for message in caplog.messages)
+    assert not any(
+        marker in caplog.text for marker in ("private-detail", settings.database_editor_url)
+    )
 
 
 @pytest.mark.parametrize("streamed", [False, True])

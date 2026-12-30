@@ -43,6 +43,14 @@ from app.services.reference_data import (
 )
 from app.services.users import UserServiceError
 
+# HTTP client traces include the full request URL. Keep application INFO records.
+logging.basicConfig(level=logging.INFO)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+# urllib3 also includes URLs and exception text in connection retry warnings.
+logging.getLogger("urllib3.connectionpool").setLevel(logging.ERROR)
+
 REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 DOCUMENTS_DIRECTORY = REPOSITORY_ROOT / "docs"
 EXAMPLES_DIRECTORY = DOCUMENTS_DIRECTORY / "examples"
