@@ -6,20 +6,37 @@ import numpy as np
 import pandas as pd
 from fastapi import HTTPException
 from app.repositories import DataRepository
-from app.services.reference_data import (get_tech_data, get_backhaul, get_midhaul,
-                                         demand_curve, build_keyed_row, get_country_ids)
-from app.services.business_case import (get_pl_lab_cos_by_year,
-                         get_pl_oth_sys_op_cos_by_year,
-                         get_pl_bh_pow_op_cos_by_year, get_pl_spec_fee_by_year,
-                         get_pl_maint_cos_by_year, get_pl_tot_op_cos_by_year,
-                         get_pl_op_prof_by_year, get_pl_dep_by_year,
-                         get_pl_ebit_by_year, get_pl_int_by_year,
-                         get_pl_ebt_by_year, get_pl_tax_by_year,
-                         get_pl_prof_by_year, get_pl_sub_by_year,
-                         get_pl_cli_rev_by_year, get_pl_tot_rev_by_year,
-                         get_cf_cash_in_by_year, get_cf_cash_out_by_year,
-                         get_cf_net_by_year, get_cf_cum_by_year,
-                         build_inv_row)
+from app.services.reference_data import (
+    get_tech_data,
+    get_backhaul,
+    get_midhaul,
+    demand_curve,
+    build_keyed_row,
+    get_country_ids,
+)
+from app.services.business_case import (
+    get_pl_lab_cos_by_year,
+    get_pl_oth_sys_op_cos_by_year,
+    get_pl_bh_pow_op_cos_by_year,
+    get_pl_spec_fee_by_year,
+    get_pl_maint_cos_by_year,
+    get_pl_tot_op_cos_by_year,
+    get_pl_op_prof_by_year,
+    get_pl_dep_by_year,
+    get_pl_ebit_by_year,
+    get_pl_int_by_year,
+    get_pl_ebt_by_year,
+    get_pl_tax_by_year,
+    get_pl_prof_by_year,
+    get_pl_sub_by_year,
+    get_pl_cli_rev_by_year,
+    get_pl_tot_rev_by_year,
+    get_cf_cash_in_by_year,
+    get_cf_cash_out_by_year,
+    get_cf_net_by_year,
+    get_cf_cum_by_year,
+    build_inv_row,
+)
 from app.services.power import assign_users, apply_cpe_costs, power_model
 from app.services.display import get_net_summary_table, get_dc_points, get_dcba_table
 from app.schemas.modeling import BuilderInput, ModelerOutput, PowerModelInput
@@ -55,9 +72,7 @@ def calculate_access_users_supported(
 ) -> float:
     """Apply the population, equipment, and throughput capacity limits."""
     if technology_family not in {"Mobile", "FWA", "GPON"}:
-        raise ValueError(
-            f"Unsupported access technology family: {technology_family}"
-        )
+        raise ValueError(f"Unsupported access technology family: {technology_family}")
     if user_final_year_peak_mbps <= 0:
         raise ValueError("Final-year peak traffic per user must be greater than zero")
 
@@ -117,9 +132,7 @@ def build_network_bom_dataframe(
             return empty_bom.copy()
 
         link_bom = (
-            link_df.groupby(
-                ["location_name", technology_column], as_index=False, sort=False
-            )
+            link_df.groupby(["location_name", technology_column], as_index=False, sort=False)
             .agg(
                 cost_each=(cost_column, "first"),
                 quantity=(technology_column, "size"),
@@ -149,8 +162,7 @@ def build_network_bom_dataframe(
         bom_df[column] = pd.to_numeric(bom_df[column], errors="coerce").fillna(0)
     # CPE costs are per assigned user for technologies that require CPE.
     bom_df["network_capex"] = (
-        bom_df["cost_each"] * bom_df["quantity"]
-        + bom_df["cpe_quantity"] * bom_df["cpe_cost"]
+        bom_df["cost_each"] * bom_df["quantity"] + bom_df["cpe_quantity"] * bom_df["cpe_cost"]
     ).round(2)
     bom_df = bom_df.sort_values(
         by=["location_name", "technology_type", "technology"],
@@ -170,10 +182,12 @@ async def modeler(
             return await modeler(input_data, repository, configured_client)
 
     # Log the received data
-    logging.info(f'Received input: {input_data.model_dump_json()}')
+    logging.info(f"Received input: {input_data.model_dump_json()}")
 
     # Read technology and link data from the model database
-    iso_3, iso_2, iso_code, country_name = await get_country_ids(repository, input_data.iso_3)  # numeric ISO code
+    iso_3, iso_2, iso_code, country_name = await get_country_ids(
+        repository, input_data.iso_3
+    )  # numeric ISO code
     tech_data = await get_tech_data(repository)
     backhaul_data = await get_backhaul(repository)
     midhaul_data = await get_midhaul(repository)
@@ -190,19 +204,27 @@ async def modeler(
     paf_facilities = 0
     paf_seats = 0
     paf_seat_cost = 0
-    user_final_year_peak_mbps = False  # The peak hour data rate per user in the final year of network operation
+    user_final_year_peak_mbps = (
+        False  # The peak hour data rate per user in the final year of network operation
+    )
 
     # Get some model inputs that will remain constant through the calculations
     hh_size = input_data.hh_size or input_data.users_per_household
-    area_sqkm = sum(pi * location.radius ** 2 for location in input_data.locations)
+    area_sqkm = sum(pi * location.radius**2 for location in input_data.locations)
     year_1_traffic = int(input_data.year_1_traffic)
-    traffic_growth = round(float(input_data.traffic_growth),2)
-    traffic_growth_pct = traffic_growth / 100  # Defaults and user entries are for percent so we divide by 100
+    traffic_growth = round(float(input_data.traffic_growth), 2)
+    traffic_growth_pct = (
+        traffic_growth / 100
+    )  # Defaults and user entries are for percent so we divide by 100
     system_life = int(input_data.system_life)
-    pop_growth_rate_input = input_data.pop_growth_rate if input_data.pop_growth_rate is not None else 0
+    pop_growth_rate_input = (
+        input_data.pop_growth_rate if input_data.pop_growth_rate is not None else 0
+    )
     pop_growth_rate = pop_growth_rate_input / 100  # User Interface C11
     # Get the number of service providers and their users from user input
-    service_providers = int(input_data.service_providers) if input_data.service_providers is not None else 0
+    service_providers = (
+        int(input_data.service_providers) if input_data.service_providers is not None else 0
+    )
     sp_users_avg = input_data.service_provider_users
     sp_users = int(service_providers * sp_users_avg) if sp_users_avg is not None else 0
     if sp_users == 0:
@@ -220,7 +242,9 @@ async def modeler(
     labour_monthly = labour_cost * 40 * 4.3
 
     # PAF parameters for use in supply model
-    paf_hours_month_seat = 129  # Supply model considers 50% availability of 10 hours day, 6 days per week.
+    paf_hours_month_seat = (
+        129  # Supply model considers 50% availability of 10 hours day, 6 days per week.
+    )
     paf_sub_use = input_data.paf_sub_use if input_data.paf_sub_use is not None else 0
     paf_non_sub_use = input_data.paf_non_sub_use if input_data.paf_non_sub_use is not None else 0
     paf_deterred_use = input_data.paf_deterred_use if input_data.paf_deterred_use is not None else 0
@@ -253,7 +277,7 @@ async def modeler(
 
     # Process each location received
     for location in input_data.locations:
-        logging.info(f'Processing location {location}')
+        logging.info(f"Processing location {location}")
         if location.tower_height is None or location.tower_opex is None:
             raise HTTPException(
                 status_code=422,
@@ -264,10 +288,10 @@ async def modeler(
             )
         tower_costs.append(location.tower_cost or 0)
         power_type = location.power_type
-        location_watts = 0 # Start a counter for all power use per location
+        location_watts = 0  # Start a counter for all power use per location
         location_population_estimate = 0.0
         location_coverage_features = []
-        location_area_sqkm = pi * location.radius ** 2
+        location_area_sqkm = pi * location.radius**2
         logging.info(f"power type for this location is {power_type}")
         latitude = location.latitude
         longitude = location.longitude
@@ -276,12 +300,16 @@ async def modeler(
         # On a per-lcation basis, find the power type
 
         for nt, sectors in zip(location.network_type, location.sectors):
-            access_capex = sector_power_use = users_sector = downlink_mbps = sector_mbps = cost_per_sector = sector_coverage = 0
-            logging.info(f'Processing technology {nt}')
+            access_capex = sector_power_use = users_sector = downlink_mbps = sector_mbps = (
+                cost_per_sector
+            ) = sector_coverage = 0
+            logging.info(f"Processing technology {nt}")
             tech = next((item for item in tech_data if item["network_type"] == nt), None)
 
             if not tech:
-                raise HTTPException(status_code=400, detail=f"Invalid network type at {location.location_name}")
+                raise HTTPException(
+                    status_code=400, detail=f"Invalid network type at {location.location_name}"
+                )
             # Add the technology to our list of techs in use
             tech_use.append(tech["technology"])
             spectrum_mhz = tech["spectrum_mhz"]
@@ -335,21 +363,18 @@ async def modeler(
             # Capacity of all sectors of this type at a location
             downlink_mbps = sectors * sector_mbps
             # Calculate the peak hour capacity required
-            user_monthly_traffic = (
-                    year_1_traffic
-                    * (1 + traffic_growth_pct) ** (system_life - 1)
-            )
+            user_monthly_traffic = year_1_traffic * (1 + traffic_growth_pct) ** (system_life - 1)
             busy_hour_pct = 0.085
             user_busy_hour_traffic = user_monthly_traffic / 30 * busy_hour_pct
             user_busy_hour_megabits = (
-                    user_busy_hour_traffic
-                    * 1000  # megabytes_per_gigabyte
-                    * 8  # bits_per_byte
+                user_busy_hour_traffic
+                * 1000  # megabytes_per_gigabyte
+                * 8  # bits_per_byte
             )
             user_final_year_peak_mbps = (
-                    user_busy_hour_megabits
-                    / 60  # minutes_per_hour
-                    / 60  # seconds_per_minute
+                user_busy_hour_megabits
+                / 60  # minutes_per_hour
+                / 60  # seconds_per_minute
             )
 
             # Determine the population covered, users and households supported
@@ -359,7 +384,7 @@ async def modeler(
                 users_sector = paf_users_per_seat
                 users_supported = users_sector * sectors
                 # Re-set downlink mbps to reflect peak hour demand in final year times number of seats
-                downlink_mbps = round((user_final_year_peak_mbps * loc_paf_seats),2)
+                downlink_mbps = round((user_final_year_peak_mbps * loc_paf_seats), 2)
             else:
                 users_supported = calculate_access_users_supported(
                     technology_family=tech["technology"],
@@ -392,7 +417,9 @@ async def modeler(
                 logging.info(f"MIR for GPON calculated as {user_mir}")
             else:
                 logging.info("MIR for FWA")
-                user_mir = sector_mbps / 8  # To 12.5% of sector capacity for multi-access technologies
+                user_mir = (
+                    sector_mbps / 8
+                )  # To 12.5% of sector capacity for multi-access technologies
 
             # Determine the cost per sector
             tech_lifespan = tech["lifespan"]
@@ -401,35 +428,43 @@ async def modeler(
             cpe_cost = 0
             if tech["cpe_cost"]:
                 cpe_cost = tech["cpe_cost"]
-            if tech["technology"] == "GPON":  # In the case of GPON the major inputs are cost of labour and area
+            if (
+                tech["technology"] == "GPON"
+            ):  # In the case of GPON the major inputs are cost of labour and area
                 gpon_base = tech["cost_per_sector"]
                 capex_per_sector = gpon_base + (
-                    households_supported
-                    * ((labour_cost * 8) + 50)
-                    * location.radius
+                    households_supported * ((labour_cost * 8) + 50) * location.radius
                 )
-                logging.info(f'capex per sector: {capex_per_sector}')
+                logging.info(f"capex per sector: {capex_per_sector}")
             else:  # In the case of Mobile and FWA we take the cost per sector from the technologies table
                 capex_per_sector = tech["cost_per_sector"]
             capex_per_sector = capex_per_sector * tech_refresh
             access_capex = sectors * capex_per_sector
-            logging.info(f'access capex: {access_capex}')
+            logging.info(f"access capex: {access_capex}")
 
             # load on the cost of power use over the lifetime of the access considering power type available
             if power_type == "power_solar":
                 sector_power_use = 0
             elif power_type == "power_hybrid":
                 # Assume mains will only be used 25% of the time and solar will cover the rest
-                sector_power_use = (watts_sector / 1000) * system_life * 87600 * mains_power_cost_kwh * 0.25
+                sector_power_use = (
+                    (watts_sector / 1000) * system_life * 87600 * mains_power_cost_kwh * 0.25
+                )
             else:
-                sector_power_use = (watts_sector/1000) * system_life * 87600 * mains_power_cost_kwh
-            logging.info(f'sector power use: {sector_power_use} from watts {watts} * {mains_power_cost_kwh} ')
+                sector_power_use = (
+                    (watts_sector / 1000) * system_life * 87600 * mains_power_cost_kwh
+                )
+            logging.info(
+                f"sector power use: {sector_power_use} from watts {watts} * {mains_power_cost_kwh} "
+            )
             cost_per_sector = capex_per_sector + sector_power_use
-            logging.info(f'cost per sector after power use added: {cost_per_sector}')
+            logging.info(f"cost per sector after power use added: {cost_per_sector}")
 
             # Determine the cost per pass
-            if cpe_cost > 0:  # presence of a CPE assumes we're covering a household so add on CPE costs
-                cost_per_sector += (cpe_cost * households_sector)
+            if (
+                cpe_cost > 0
+            ):  # presence of a CPE assumes we're covering a household so add on CPE costs
+                cost_per_sector += cpe_cost * households_sector
             cost_per_pass = cost_per_sector / users_sector if users_sector else 0
             logging.info(f"cost per pass calculated at {cost_per_pass}")
 
@@ -438,9 +473,7 @@ async def modeler(
                 user_cir = user_mir
             else:
                 user_cir = (
-                    sector_mbps / (users_supported / sectors)
-                    if users_supported and sectors
-                    else 0
+                    sector_mbps / (users_supported / sectors) if users_supported and sectors else 0
                 )
             # Correct CIR in low capacity situations
             if user_cir > user_mir:
@@ -454,36 +487,37 @@ async def modeler(
                 efficiency_bits_hz = 0
                 paf_seat_cost = tech["cost_per_sector"]
 
-            data_rows.append({
-                "location_name": location.location_name,
-                "network_type": nt,
-                "capex_per_sector": capex_per_sector,
-                "sectors": sectors,  # Number of sectors of the technology at this location
-                "network_capex": access_capex,
-                "vegetation_loss": vegetation_loss,
-                "vegetation_factor": vegetation_factor,
-                "spectrum_mhz": spectrum_mhz,  # the amount of spectrum per sector
-                "ue_per_sector": ue_per_sector,  # maximum users supported by the technology
-                "users_per_ue": users_per_ue,  # changed to household size from static FWA figure
-                "cell_radius": round(cell_radius, 2),
-                "coverage_area": round(coverage_area, 2),
-                "population_covered": round(pop_covered),
-                "efficiency_bits_hz": efficiency_bits_hz,
-                "downlink_mbps": downlink_mbps,
-                "user_mir": user_mir,
-                "user_cir": round(user_cir, 2),
-                "user_contention": round(user_contention, 1),
-                "user_final_year_peak_mbps": round(user_final_year_peak_mbps, 2),
-                "users_supported": round(users_supported),
-                "cpe_cost": cpe_cost,
-                "access_capex": float(round(access_capex)),
-                "cost_per_sector": cost_per_sector,
-                "cost_per_passing": round(cost_per_pass),
-                "watts": watts,
-                "sector_power_use": sector_power_use,
-                "user_monthly_traffic": round(user_monthly_traffic)
-
-            })
+            data_rows.append(
+                {
+                    "location_name": location.location_name,
+                    "network_type": nt,
+                    "capex_per_sector": capex_per_sector,
+                    "sectors": sectors,  # Number of sectors of the technology at this location
+                    "network_capex": access_capex,
+                    "vegetation_loss": vegetation_loss,
+                    "vegetation_factor": vegetation_factor,
+                    "spectrum_mhz": spectrum_mhz,  # the amount of spectrum per sector
+                    "ue_per_sector": ue_per_sector,  # maximum users supported by the technology
+                    "users_per_ue": users_per_ue,  # changed to household size from static FWA figure
+                    "cell_radius": round(cell_radius, 2),
+                    "coverage_area": round(coverage_area, 2),
+                    "population_covered": round(pop_covered),
+                    "efficiency_bits_hz": efficiency_bits_hz,
+                    "downlink_mbps": downlink_mbps,
+                    "user_mir": user_mir,
+                    "user_cir": round(user_cir, 2),
+                    "user_contention": round(user_contention, 1),
+                    "user_final_year_peak_mbps": round(user_final_year_peak_mbps, 2),
+                    "users_supported": round(users_supported),
+                    "cpe_cost": cpe_cost,
+                    "access_capex": float(round(access_capex)),
+                    "cost_per_sector": cost_per_sector,
+                    "cost_per_passing": round(cost_per_pass),
+                    "watts": watts,
+                    "sector_power_use": sector_power_use,
+                    "user_monthly_traffic": round(user_monthly_traffic),
+                }
+            )
 
         coverage_maps.append(
             {
@@ -515,20 +549,21 @@ async def modeler(
             network_link_cost = midhaul["capital_cost_usd"]
             network_link_watts = midhaul["power_watts"]
 
-            midhaul_rows.append({
-                "location_name": location.location_name,
-                "network_link_type": link,
-                "network_link_speed": network_link_speed,
-                "network_link_cost": network_link_cost,
-                "network_link_watts": network_link_watts
-            })
+            midhaul_rows.append(
+                {
+                    "location_name": location.location_name,
+                    "network_link_type": link,
+                    "network_link_speed": network_link_speed,
+                    "network_link_cost": network_link_cost,
+                    "network_link_watts": network_link_watts,
+                }
+            )
             location_watts += network_link_watts
 
         # For each location process backhaul links
-        for link, cost_base, cost_mbps in zip(location.backhaul_links,
-                                              location.backhaul_cost_base,
-                                              location.backhaul_cost_mbps):
-
+        for link, cost_base, cost_mbps in zip(
+            location.backhaul_links, location.backhaul_cost_base, location.backhaul_cost_mbps
+        ):
             # logging.info(f'Processing backhaul {link}')
             backhaul = next((item for item in backhaul_data if item["name"] == link), None)
             if not backhaul:
@@ -559,26 +594,30 @@ async def modeler(
                     # append the charge to the monthly list
                     monthly_charges.append(user_monthly_charge)
                     # grow the traffic for next month
-                    current_user_traffic *= (1 + monthly_growth)
+                    current_user_traffic *= 1 + monthly_growth
                 full_year_avg_annual_charge = round(sum(monthly_charges) / 12, 2)
                 annual_monthly_variable_per_user.append(full_year_avg_annual_charge)
             avg_monthly_variable_per_user = sum(annual_monthly_variable_per_user) / system_life
 
-            backhaul_rows.append({
-                "location_name": location.location_name,
-                "backhaul_link_type": link,
-                "backhaul_link_speed": backhaul_link_speed,
-                "backhaul_link_capex": backhaul_link_capex,
-                "backhaul_link_watts": backhaul_link_watts,
-                "user_capacity": user_capacity,
-                "backhaul_monthly_base_opex": backhaul_monthly_base_opex,
-                "monthly_charges_per_user": annual_monthly_variable_per_user,
-                "avg_monthly_variable_per_user": avg_monthly_variable_per_user
-            })
+            backhaul_rows.append(
+                {
+                    "location_name": location.location_name,
+                    "backhaul_link_type": link,
+                    "backhaul_link_speed": backhaul_link_speed,
+                    "backhaul_link_capex": backhaul_link_capex,
+                    "backhaul_link_watts": backhaul_link_watts,
+                    "user_capacity": user_capacity,
+                    "backhaul_monthly_base_opex": backhaul_monthly_base_opex,
+                    "monthly_charges_per_user": annual_monthly_variable_per_user,
+                    "avg_monthly_variable_per_user": avg_monthly_variable_per_user,
+                }
+            )
             location_watts += backhaul_link_watts
 
         # For each location process power system required
-        logging.info(f"Location {location} has a power system of {location.power_type} consumption of {location_watts}")
+        logging.info(
+            f"Location {location} has a power system of {location.power_type} consumption of {location_watts}"
+        )
 
         # Power Model setup
         # region Power Model
@@ -602,7 +641,7 @@ async def modeler(
             power_hybrid_hours=power_hybrid_hours,
             power_intermittent_hours=power_intermittent_hours,
             power_reliable_hours=power_reliable_hours,
-            system_type=location.power_type
+            system_type=location.power_type,
         )
         power_results = await power_model(repository, input_data=power_model_input)
         power_row = power_results.power_row.model_dump()
@@ -617,14 +656,10 @@ async def modeler(
         power_opex += location_power_opex
         # endregion
 
-    modeled_population = sum(
-        estimate["population"] for estimate in location_population_estimates
-    )
+    modeled_population = sum(estimate["population"] for estimate in location_population_estimates)
     submitted_population = input_data.total_potential_users or 0
     base_population = submitted_population or modeled_population
-    total_potential_users_all_types = int(
-        round(base_population * ((1 + pop_growth_rate) ** 3))
-    )
+    total_potential_users_all_types = int(round(base_population * ((1 + pop_growth_rate) ** 3)))
 
     base_households = sum(
         estimate["households"]
@@ -648,9 +683,7 @@ async def modeler(
     logging.info(f"Potential Household Users is {potential_household_users}")
 
     paf_seat_demand_seats = (
-        paf_use_pp * potential_household_users / paf_hours_month_seat
-        if paf_use_pp > 0
-        else 0
+        paf_use_pp * potential_household_users / paf_hours_month_seat if paf_use_pp > 0 else 0
     )
     logging.info(f"demand for paf seats is {round(paf_seat_demand_seats)}")
 
@@ -670,20 +703,23 @@ async def modeler(
     # ldf is the per location data frame
     ldf = pd.DataFrame(data_rows)
     # mdf is the midhaul data frame, and we create a blank one if no midhaul data has been provided
-    mdf = pd.DataFrame(midhaul_rows) if midhaul_rows else pd.DataFrame(
-        columns=["network_link_speed", "network_link_cost", "network_link_watts"])
+    mdf = (
+        pd.DataFrame(midhaul_rows)
+        if midhaul_rows
+        else pd.DataFrame(columns=["network_link_speed", "network_link_cost", "network_link_watts"])
+    )
     # bdf is the backhaul data frame
     bdf = pd.DataFrame(backhaul_rows)
     # podf is the per location power data frame
     podf = pd.DataFrame(power_rows)
 
     # Logging the created data frames to check what they're producing
-    logging.info(f'Technology per Location Data: \n{ldf.to_string(index=False)}')
+    logging.info(f"Technology per Location Data: \n{ldf.to_string(index=False)}")
     if not mdf.empty:
-        logging.info(f'Midhaul link data table (mdf): \n{mdf.to_string(index=False)}')
-    logging.info(f'Backhaul link data table (bdf): \n{bdf.to_string(index=False)}')
+        logging.info(f"Midhaul link data table (mdf): \n{mdf.to_string(index=False)}")
+    logging.info(f"Backhaul link data table (bdf): \n{bdf.to_string(index=False)}")
     if not podf.empty:
-        logging.info(f'Power sizing table (podf): \n{podf.to_string(index=False)}')
+        logging.info(f"Power sizing table (podf): \n{podf.to_string(index=False)}")
 
     pbom_table_columns = [
         {"title": "Location", "data": "location_name"},
@@ -733,16 +769,18 @@ async def modeler(
     ldf = apply_cpe_costs(ldf)
 
     # Debug print to see users assigned and CapEx costs with CPE included
-    logging.info(f'Technologies with Users Assigned: \n{ldf.to_string(index=False)}')
+    logging.info(f"Technologies with Users Assigned: \n{ldf.to_string(index=False)}")
 
     # Calculate summary metrics on coverage and users
-    total_coverage_area = float(ldf.groupby('location_name')['coverage_area'].max().sum())
-    total_population_covered = int(ldf.groupby('location_name')['population_covered'].max().sum().round())
+    total_coverage_area = float(ldf.groupby("location_name")["coverage_area"].max().sum())
+    total_population_covered = int(
+        ldf.groupby("location_name")["population_covered"].max().sum().round()
+    )
 
     logging.info(f"PAF seats supported by the solution: {paf_seats}")
-    paf_mask = ldf['network_type'].eq('Public Access Facility')
-    cn_supported_users = int(ldf.loc[~paf_mask, 'users_supported'].sum().round())
-    paf_supported_users = int(ldf.loc[paf_mask, 'users_supported'].sum().round())
+    paf_mask = ldf["network_type"].eq("Public Access Facility")
+    cn_supported_users = int(ldf.loc[~paf_mask, "users_supported"].sum().round())
+    paf_supported_users = int(ldf.loc[paf_mask, "users_supported"].sum().round())
     solution_supported_users = cn_supported_users + paf_supported_users
     if solution_supported_users < 1:
         raise ValueError("The supplied network configuration does not cover any users")
@@ -751,22 +789,26 @@ async def modeler(
         f"({cn_supported_users} Community Network, {paf_supported_users} PAF)."
     )
     # Ensure total users supported doesn't exceed coverage or total potential users
-    solution_supported_users = min(solution_supported_users, total_population_covered, total_potential_users_all_types)
+    solution_supported_users = min(
+        solution_supported_users, total_population_covered, total_potential_users_all_types
+    )
     # PAF users are not relevant for backhaul calcs, only the number of seats in use.
     backhaul_required = int(round(user_final_year_peak_mbps * (cn_supported_users + paf_seats)))
 
     # Find the total power required by all access, midhaul, and backhaul equipment
-    total_power_required = int((
-            ldf['watts'].sum() + mdf['network_link_watts'].sum() + bdf['backhaul_link_watts'].sum()
-    ).round())
+    total_power_required = int(
+        (
+            ldf["watts"].sum() + mdf["network_link_watts"].sum() + bdf["backhaul_link_watts"].sum()
+        ).round()
+    )
 
     # Find CapEx costs for network elements
     total_tower_cost = sum(tower_costs)
     tower_capex = sum(tower_costs)
-    access_capex = int(round(ldf['access_capex'].sum()))
-    midhaul_capex = int(round(mdf['network_link_cost'].sum()))
+    access_capex = int(round(ldf["access_capex"].sum()))
+    midhaul_capex = int(round(mdf["network_link_cost"].sum()))
     # Useful stats for users of the model to see what they've built
-    total_midhaul_available = (mdf['network_link_speed'].sum() / 2).round() if not mdf.empty else 0
+    total_midhaul_available = (mdf["network_link_speed"].sum() / 2).round() if not mdf.empty else 0
     # endregion
 
     # Backhaul Cost Calculations
@@ -776,7 +818,7 @@ async def modeler(
     lc_backhaul_type = lc_backhaul_row["backhaul_link_type"]
     lc_backhaul_user_support = lc_backhaul_row["user_capacity"]
     # Find the number of users the aggregate backhaul methods support
-    bh_aggregate_users_supported = int(round(bdf['user_capacity'].sum()))
+    bh_aggregate_users_supported = int(round(bdf["user_capacity"].sum()))
     # Check to see if backhaul is underprovisioned
     if bh_aggregate_users_supported < solution_supported_users:
         logging.info("Backhaul was underprovisioned")
@@ -784,22 +826,22 @@ async def modeler(
         underprovision = solution_supported_users - bh_aggregate_users_supported
         # Find  how many new instances of the lowest cost backhaul we'd need to make up the difference
         new_bh_instances = ceil(underprovision / lc_backhaul_user_support)
-        logging.info(f'{new_bh_instances} more instances of {lc_backhaul_type} will be added.')
+        logging.info(f"{new_bh_instances} more instances of {lc_backhaul_type} will be added.")
         # Fix the underprovision by adding more instances of the lowest cost backhaul
         # First convert our lowest cost row to its own temporary data frame
         tdf = pd.DataFrame([lc_backhaul_row])
         # Then concatenate it to our backhaul data frame as many times as we need
         bdf = pd.concat([bdf] + [tdf] * new_bh_instances, ignore_index=True)
         logging.info("Backhaul data table has been updated to:")
-        logging.info(f'Data table (bdf): \n {bdf.to_string(index=False)}')
+        logging.info(f"Data table (bdf): \n {bdf.to_string(index=False)}")
         # Now find the updated number of users the aggregate backhaul methods support
-        bh_aggregate_users_supported = int(round(bdf['user_capacity'].sum()))
+        bh_aggregate_users_supported = int(round(bdf["user_capacity"].sum()))
     else:
         logging.info("Backhaul was adequtely provisioned")
     # Now we have adjusted the backhaul to support the network, find how much is available
-    total_backhaul_available = int(bdf['backhaul_link_speed'].sum().round())
+    total_backhaul_available = int(bdf["backhaul_link_speed"].sum().round())
     # Also update the CapEx figure for backhaul in case we've added more links
-    backhaul_capex = int(bdf['backhaul_link_capex'].sum().round())
+    backhaul_capex = int(bdf["backhaul_link_capex"].sum().round())
 
     bom_table_columns = [
         {"title": "Location", "data": "location_name"},
@@ -821,23 +863,27 @@ async def modeler(
     # Add a column to the backhaul data frame proportioning the backhaul use by its capacity
     bdf["bh_proportion"] = bdf["user_capacity"] / bh_aggregate_users_supported
     # Show us the new dataframe
-    logging.info(f'Data table (bdf): \n{bdf.to_string(index=False)}')
+    logging.info(f"Data table (bdf): \n{bdf.to_string(index=False)}")
     # Find the base OpEx of backhaul methods
-    bh_aggregate_monthly_fixed = int(round(bdf['backhaul_monthly_base_opex'].sum()))
+    bh_aggregate_monthly_fixed = int(round(bdf["backhaul_monthly_base_opex"].sum()))
     # Calculate the weighted average monthly charge per user
     weighted_avg_bh_charge = (bdf["avg_monthly_variable_per_user"] * bdf["bh_proportion"]).sum()
-    logging.info(f'Weighted average per user backhaul charge is {weighted_avg_bh_charge}.')
+    logging.info(f"Weighted average per user backhaul charge is {weighted_avg_bh_charge}.")
     # Calculate the average monthly backhaul charge by adding fixed plus variable charges
-    backhaul_avg_monthly_opex = round(bh_aggregate_monthly_fixed + (weighted_avg_bh_charge * solution_supported_users), 2)
-    logging.info(f'Average monthly backhaul charge is {backhaul_avg_monthly_opex}')
+    backhaul_avg_monthly_opex = round(
+        bh_aggregate_monthly_fixed + (weighted_avg_bh_charge * solution_supported_users), 2
+    )
+    logging.info(f"Average monthly backhaul charge is {backhaul_avg_monthly_opex}")
     # Calculate the annual weighted average monthly charge
     annual_weighted_bh_charges = []
     for i in range(system_life):
-        weighted_avg = (bdf["bh_proportion"] * bdf["monthly_charges_per_user"].apply(lambda x: x[i])).sum()
+        weighted_avg = (
+            bdf["bh_proportion"] * bdf["monthly_charges_per_user"].apply(lambda x: x[i])
+        ).sum()
         charge = round(bh_aggregate_monthly_fixed + (weighted_avg * solution_supported_users), 2)
         annual_weighted_bh_charges.append(charge)
     annual_weighted_bh_charges = [float(val) for val in annual_weighted_bh_charges]
-    logging.info(f'Annual weighted backhaul charges are {annual_weighted_bh_charges}')
+    logging.info(f"Annual weighted backhaul charges are {annual_weighted_bh_charges}")
     # Calculate backhaul Opex
     backhaul_opex = int(round(backhaul_avg_monthly_opex * system_life * 12))
     backhaul_annual_opex = [int(round(val * 12)) for val in annual_weighted_bh_charges]
@@ -849,13 +895,11 @@ async def modeler(
     # Entire system cost includes connectivity, power system, and backhaul
 
     connectivity_capex = access_capex + backhaul_capex + midhaul_capex
-    system_capex = require_positive_system_capex(
-        connectivity_capex + power_capex
-    )
+    system_capex = require_positive_system_capex(connectivity_capex + power_capex)
     system_opex = backhaul_opex + power_opex
 
     logging.info(f"Total system CapEx is {system_capex}")
-    system_cost = round((system_capex + system_opex),2)
+    system_cost = round((system_capex + system_opex), 2)
     logging.info(f"Overall system cost before maintenance and labour is {system_cost}")
 
     # Network Summary Table
@@ -863,12 +907,19 @@ async def modeler(
     logging.info("Network Details Summary Table")
 
     net_summary_table_rows, net_summary_table_columns = get_net_summary_table(
-        country_name=country_name, system_life=system_life,
-        year_1_traffic=year_1_traffic, traffic_growth=traffic_growth,
-        backhaul_required=backhaul_required, total_backhaul_available=total_backhaul_available,
-        total_power_required=total_power_required, system_capex=system_capex,
-        access_capex=access_capex, tower_capex=tower_capex, backhaul_capex=backhaul_capex,
-        midhaul_capex=midhaul_capex, power_capex=power_capex
+        country_name=country_name,
+        system_life=system_life,
+        year_1_traffic=year_1_traffic,
+        traffic_growth=traffic_growth,
+        backhaul_required=backhaul_required,
+        total_backhaul_available=total_backhaul_available,
+        total_power_required=total_power_required,
+        system_capex=system_capex,
+        access_capex=access_capex,
+        tower_capex=tower_capex,
+        backhaul_capex=backhaul_capex,
+        midhaul_capex=midhaul_capex,
+        power_capex=power_capex,
     )
 
     # endregion
@@ -921,7 +972,7 @@ async def modeler(
     debt_prop = debt_amount / system_capex if system_capex > 0 else 0
     fin_cos = input_data.finance_cost / 100  # Interest Rate or Finance Cost User Interface C34
     tax_rate = input_data.corp_tax / 100  # Corporate tax rate User Interface C36
-    oc_margin = input_data.oc_margin / 100 # Margin on Operating Cost User Interface C37
+    oc_margin = input_data.oc_margin / 100  # Margin on Operating Cost User Interface C37
     hh_income_week = input_data.hh_income_week
     spectrum_fee = input_data.spectrum_licence_fee
     ue_subsidy = input_data.ue_subsidy / 100
@@ -947,17 +998,22 @@ async def modeler(
     # region PAF
 
     # Determine if this is a PAF only model by examining the list of technologies in use
-    paf_only = (len(tech_use) == 1 and tech_use[0] == "PAF")
+    paf_only = len(tech_use) == 1 and tech_use[0] == "PAF"
     paf_present = "PAF" in tech_use
 
     if paf_present:
-
         # Terminals / Proportion of Users (b64)
         seats_users_ratio = paf_seats / potential_household_users
         logging.info(f"Seats to Users Ratio: {seats_users_ratio}")
 
         # Percentage of non-subscribers who might use PAF (B50)
-        paf_non_sub_pct = min(-0.097 * seats_users_ratio ** 3 + 1.6 * seats_users_ratio ** 2 - 0.6 * seats_users_ratio + 0.45, 0.70)
+        paf_non_sub_pct = min(
+            -0.097 * seats_users_ratio**3
+            + 1.6 * seats_users_ratio**2
+            - 0.6 * seats_users_ratio
+            + 0.45,
+            0.70,
+        )
         logging.info(f"Pct of non-subscribers using paf: {paf_non_sub_pct}")
 
         # Percent of subscribers who might use PAF (B49)
@@ -984,7 +1040,6 @@ async def modeler(
         paf_deterred_use = 0
         paf_sub_use = 0
 
-
     # endregion
 
     # Find the Connectivity CapEx
@@ -1002,7 +1057,6 @@ async def modeler(
     # Determine the real interest rate
     rate = (1 + wacc) / (1 + inf) - 1
     # endregion
-
 
     # Characteristics of Service and Community Benefit Analysis Calculations CBA General Demand Modelling B7-B10
     # region CBA GENERAL
@@ -1023,20 +1077,22 @@ async def modeler(
     if supported_sp_users == 0:
         supported_service_providers = 0
     else:
-        supported_service_providers = math.floor(supported_sp_users/sp_users_avg)
+        supported_service_providers = math.floor(supported_sp_users / sp_users_avg)
     sp_users = supported_sp_users
     logging.info(f"Adjusted Supported Service Providers is {supported_service_providers}")
     logging.info(f"Adjusted Service Provider users is {sp_users}")
 
     # Remaining capacity for Business and Household users
     remaining_capacity = cn_supported_users - supported_sp_users
-    logging.info(f"Remaining Capacity after assigning Service Provider Users is {remaining_capacity}")
+    logging.info(
+        f"Remaining Capacity after assigning Service Provider Users is {remaining_capacity}"
+    )
 
     # Priority 2: Business Users
     # bus_users are second in line. We take the minimum of total supported or total BUS users.
 
     if remaining_capacity > 0 and (bus_users + potential_household_users) > 0:
-        supported_bus_users = min(remaining_capacity,bus_users)
+        supported_bus_users = min(remaining_capacity, bus_users)
         logging.info(f"Supported Business Users is {supported_bus_users}")
         remaining_capacity = remaining_capacity - supported_bus_users
         logging.info(f"Remaining Capacity after assigning Business Users is {remaining_capacity}")
@@ -1044,13 +1100,15 @@ async def modeler(
         # logging.info(f"Adjusted household users is {supported_household_users}")
 
     else:
-        logging.info("No capacity was left or no users were available, zeroing out household and business users ")
+        logging.info(
+            "No capacity was left or no users were available, zeroing out household and business users "
+        )
         supported_bus_users = 0
         supported_household_users = 0
     bus_users = supported_bus_users
 
     # Divide supported_household_users by users per household to get
-    supported_households = min(math.floor(supported_household_users/hh_size), households)
+    supported_households = min(math.floor(supported_household_users / hh_size), households)
     hdm = supported_households
     logging.info(f"Adjusted household decision makers is {hdm}")
     # Households above median
@@ -1062,11 +1120,13 @@ async def modeler(
     if supported_bus_users == 0:
         supported_businesses = 0
     else:
-        supported_businesses = math.floor(supported_bus_users/bus_users_avg)
+        supported_businesses = math.floor(supported_bus_users / bus_users_avg)
 
     # logging.info(f"Adjusted businesses decision makers is {supported_businesses}")
 
-    ndm = supported_service_providers + supported_businesses + supported_households  # Demand Modelling B20
+    ndm = (
+        supported_service_providers + supported_businesses + supported_households
+    )  # Demand Modelling B20
     logging.info(f"Number of decision makers is {ndm}")
 
     # Connectivity capex per decision maker (Demand Modelling B7)
@@ -1075,16 +1135,18 @@ async def modeler(
     scpdm = system_capex * (1 - cocd) / ndm
 
     # Connectivity capex per annum per decision maker (Demand Modelling B8)
-    pa_capex_per_decision_maker = (ccpdm * rate / (1 - (1 + rate) ** -system_life))
+    pa_capex_per_decision_maker = ccpdm * rate / (1 - (1 + rate) ** -system_life)
 
     # Power system capex per annum per decision maker (Demand Modelling B9)
-    pa_ps_capex_per_decision_maker = npf.pmt(((1 + wacc)/(1 + inf)-1), system_life, (-power_capex/ndm*0.8))
+    pa_ps_capex_per_decision_maker = npf.pmt(
+        ((1 + wacc) / (1 + inf) - 1), system_life, (-power_capex / ndm * 0.8)
+    )
 
     # (Demand Modelling O36)
     logging.info(f"CapEx including Power: {system_capex}")
     logging.info(f"rate: {rate}")
     logging.info(f"system_life: {system_life}")
-    o36 = (system_capex * rate / (1 - (1 + rate) ** -system_life))
+    o36 = system_capex * rate / (1 - (1 + rate) ** -system_life)
 
     # endregion
 
@@ -1100,7 +1162,9 @@ async def modeler(
     cba_ndm_hha = hha  # Demand Modelling B16
     cba_ndm_hhb = hhb  # Demand Modelling B17
     # endregion
-    logging.info(f'CBA SP: {cba_ndm_sp}, BUS: {cba_ndm_bus}, HHA: {cba_ndm_hha}, HHB: {cba_ndm_hhb} ')
+    logging.info(
+        f"CBA SP: {cba_ndm_sp}, BUS: {cba_ndm_bus}, HHA: {cba_ndm_hha}, HHB: {cba_ndm_hhb} "
+    )
 
     # Number of users for the CBA model nu (Demand Modelling C14-C20)
     # region CBA NU
@@ -1111,12 +1175,12 @@ async def modeler(
     cba_nu_sub = cba_nu_sp + cba_nu_bus + cba_nu_hha + cba_nu_hhb  # Demand Modelling C18
     cba_nu_oo = cba_nu_sub
     # endregion
-    logging.info(f'CBA NU Complete')
+    logging.info(f"CBA NU Complete")
 
     # Total GB per month for the CBA Model gbm (Demand Modelling D14-D18)
     # region CBA GBM
     # Year 3 monthly traffic per user in GB
-    y3gb = (year_1_traffic * (1 + traffic_growth_pct) ** 3)
+    y3gb = year_1_traffic * (1 + traffic_growth_pct) ** 3
     cba_gbm_sp = cba_nu_sp * y3gb  # Demand Modelling D14
     cba_gbm_bus = cba_nu_bus * y3gb  # Demand Modelling D15
     cba_gbm_hha = cba_nu_hha * y3gb  # Demand Modelling D16
@@ -1133,7 +1197,9 @@ async def modeler(
     inflation_adjustment = (1 + inf) ** 3
 
     # Maintenance Cost Monthly occb_maint_cost_m (Demand Modelling P26)
-    occb_maint_cost_m = (pa_capex_per_decision_maker + pa_ps_capex_per_decision_maker) * maint_opex / 12
+    occb_maint_cost_m = (
+        (pa_capex_per_decision_maker + pa_ps_capex_per_decision_maker) * maint_opex / 12
+    )
     # Maintenance Cost Annual occb_maint_cost_a (Demand Modelling Q26)
     occb_maint_cost_a = occb_maint_cost_m * 12
     # Fixed Labour Monthly occb_labour_fixed_m (Demand Modelling P27)
@@ -1151,7 +1217,7 @@ async def modeler(
     # Other OCCB Annual occb_other_a (Demand Modelling Q29)
     occb_other_a = occb_other_m * 12
     # Spectrum OCCB Monthly occb_spectrum_m (Demand Modelling P30)
-    monthly_payment = npf.pmt(monthly_rate, months, - spectrum_fee)
+    monthly_payment = npf.pmt(monthly_rate, months, -spectrum_fee)
     occb_spectrum_m = monthly_payment / ndm
     # Spectrum OCCB Annual occb_spectrum_a (Demand Modelling Q30)
     occb_spectrum_a = occb_spectrum_m * 12
@@ -1175,13 +1241,13 @@ async def modeler(
     # OCCB Monthly (Demand Modelling P33)
     # Total Monthly Operating Cost per Decision Maker
     occb_total_m = (
-            occb_maint_cost_m +
-            occb_labour_fixed_m +
-            occb_labour_var_m +
-            occb_other_m +
-            occb_spectrum_m +
-            occb_backhaul_m +
-            occb_power_m
+        occb_maint_cost_m
+        + occb_labour_fixed_m
+        + occb_labour_var_m
+        + occb_other_m
+        + occb_spectrum_m
+        + occb_backhaul_m
+        + occb_power_m
     )
     # logging.info(f"occb_maint_cost_m: {occb_maint_cost_m}")
     # logging.info(f"occb_labour_fixed_m: {occb_labour_fixed_m}")
@@ -1264,8 +1330,12 @@ async def modeler(
         # logging.info("No DMs: cba_moec_sub = 0")
     else:
         # Average monthly economic cost per decision maker
-        cba_moec_sub = (((cba_moec_sp * cba_ndm_sp) + (cba_moec_bus * cba_ndm_bus) + (cba_moec_hha * cba_ndm_hha) + (
-                    cba_moec_hhb * cba_ndm_hhb)) / (cba_ndm_sp + cba_ndm_bus + cba_ndm_hha + cba_ndm_hhb))
+        cba_moec_sub = (
+            (cba_moec_sp * cba_ndm_sp)
+            + (cba_moec_bus * cba_ndm_bus)
+            + (cba_moec_hha * cba_ndm_hha)
+            + (cba_moec_hhb * cba_ndm_hhb)
+        ) / (cba_ndm_sp + cba_ndm_bus + cba_ndm_hha + cba_ndm_hhb)
 
     # logging.info("==== CBA MOEC Complete ====")
     # endregion
@@ -1332,7 +1402,6 @@ async def modeler(
         cba_pen_bus = min(bus_exp_result, 0.95)
         # logging.info(f"Final cba_pen_bus: {cba_pen_bus}")
 
-
     # logging.info(f'CBA Penetration Rate hha and Bus Complete')
 
     # Households Below Median Penetration cba_pen_hhb (Demand Modelling I17)
@@ -1381,7 +1450,7 @@ async def modeler(
         # )
 
         total_weighted_penetration = (
-                cba_pen_wt_sp + cba_pen_wt_bus + cba_pen_wt_hha + cba_pen_wt_hhb
+            cba_pen_wt_sp + cba_pen_wt_bus + cba_pen_wt_hha + cba_pen_wt_hhb
         )
         total_weight = cba_ndm_sp + cba_ndm_bus + cba_ndm_hha + cba_ndm_hhb
         cba_pen_sub = total_weighted_penetration / total_weight
@@ -1442,10 +1511,10 @@ async def modeler(
         cba_mcec_sub = 0
     else:
         weighted_sum = (
-                cba_ndm_sp * cba_mcec_sp +
-                cba_ndm_bus * cba_mcec_bus +
-                hha * cba_mcec_hha +
-                hhb * cba_mcec_hhb
+            cba_ndm_sp * cba_mcec_sp
+            + cba_ndm_bus * cba_mcec_bus
+            + hha * cba_mcec_hha
+            + hhb * cba_mcec_hhb
         )
         cba_mcec_sub = weighted_sum / ndm
 
@@ -1454,10 +1523,14 @@ async def modeler(
 
     # X26–X29: Penetration inputs
     cvac_a_pen = 1
-    cvac_hha_pen = min(math.exp((cba_moec_hha / (hh_income_week * 4 * 1.5) - dc_parameter_a) / -dc_parameter_b),
-                       0.95)  # X28
-    cvac_hhb_pen = min(math.exp((cba_moec_hhb / (hh_income_week * 4 * 0.75) - dc_parameter_a) / -dc_parameter_b),
-                       0.95)  # x29
+    cvac_hha_pen = min(
+        math.exp((cba_moec_hha / (hh_income_week * 4 * 1.5) - dc_parameter_a) / -dc_parameter_b),
+        0.95,
+    )  # X28
+    cvac_hhb_pen = min(
+        math.exp((cba_moec_hhb / (hh_income_week * 4 * 0.75) - dc_parameter_a) / -dc_parameter_b),
+        0.95,
+    )  # x29
 
     # Additional PAF calculations
     # region ADDITIONAL PAF
@@ -1488,9 +1561,9 @@ async def modeler(
     non_sub_hours_per_user = paf_non_sub_pct * paf_non_sub_use
 
     requested_paf_monthly_use = (
-        paf_deterred_users * deterred_hours_per_user +
-        paf_sub_users * sub_hours_per_user +
-        paf_non_sub_users * non_sub_hours_per_user
+        paf_deterred_users * deterred_hours_per_user
+        + paf_sub_users * sub_hours_per_user
+        + paf_non_sub_users * non_sub_hours_per_user
     )
 
     if requested_paf_monthly_use > 0 and paf_monthly_capacity >= 0:
@@ -1628,10 +1701,10 @@ async def modeler(
         cba_omsdm_sub = 0
     else:
         total_weighted_cost = (
-                cba_omsdm_sp * cba_ndm_sp +
-                cba_omsdm_bus * cba_ndm_bus +
-                cba_omsdm_hha * hha +
-                cba_omsdm_hhb * hhb
+            cba_omsdm_sp * cba_ndm_sp
+            + cba_omsdm_bus * cba_ndm_bus
+            + cba_omsdm_hha * hha
+            + cba_omsdm_hhb * hhb
         )
         cba_omsdm_sub = total_weighted_cost / ndm
     logging.info(f"cba_omsdm_sub: {cba_omsdm_sub}")
@@ -1676,37 +1749,32 @@ async def modeler(
         cvac_hhb_pen = 0  # X29
 
     else:
-
         # logging.info(f'U28 variables required: cba_pen_hha: {cba_pen_hha}')
         # logging.info(f'U28 variables required: dc_parameter_c: {dc_parameter_c}')
 
         # U28, U29: Area under the demand curve
-        cvac_hha_area = (
-                dc_parameter_a * (cba_pen_hha - dc_parameter_c) -
-                dc_parameter_b * (
-                        cba_pen_hha * math.log(cba_pen_hha) - cba_pen_hha -
-                        dc_parameter_c * math.log(dc_parameter_c) + dc_parameter_c
-                )
+        cvac_hha_area = dc_parameter_a * (cba_pen_hha - dc_parameter_c) - dc_parameter_b * (
+            cba_pen_hha * math.log(cba_pen_hha)
+            - cba_pen_hha
+            - dc_parameter_c * math.log(dc_parameter_c)
+            + dc_parameter_c
         )
         # logging.info(f'U28: {cvac_hha_area}')
 
-        cvac_hhb_area = (
-                dc_parameter_a * (cba_pen_hhb - dc_parameter_c) -
-                dc_parameter_b * (
-                        cba_pen_hhb * math.log(cba_pen_hhb) - cba_pen_hhb -
-                        dc_parameter_c * math.log(dc_parameter_c) + dc_parameter_c
-                )
+        cvac_hhb_area = dc_parameter_a * (cba_pen_hhb - dc_parameter_c) - dc_parameter_b * (
+            cba_pen_hhb * math.log(cba_pen_hhb)
+            - cba_pen_hhb
+            - dc_parameter_c * math.log(dc_parameter_c)
+            + dc_parameter_c
         )
 
         # logging.info(f'U29: {cvac_hhb_area}')
-
 
         # V28, V29: Cost area (height × base)
         cvac_hha_cost = cba_pen_hha * cvac_hha_income_part
         cvac_hhb_cost = cba_pen_hhb * cvac_hhb_income_part
         # logging.info(f'V28: {cvac_hha_cost}')
         # logging.info(f'V29: {cvac_hhb_cost}')
-
 
         # W28, W29: Area/cost ratio
 
@@ -1727,7 +1795,6 @@ async def modeler(
         #                    0.95)  # X28
         # cvac_hhb_pen = min(math.exp((cba_moec_hhb / (hh_income_week * 4 * 0.75) - dc_parameter_a) / -dc_parameter_b),
         #                    0.95)  # x29
-
 
     # endregion
 
@@ -1822,10 +1889,10 @@ async def modeler(
         cba_mcec_sub = 0
     else:
         weighted_sum = (
-                cba_ndm_sp * cba_mcec_sp +
-                cba_ndm_bus * cba_mcec_bus +
-                hha * cba_mcec_hha +
-                hhb * cba_mcec_hhb
+            cba_ndm_sp * cba_mcec_sp
+            + cba_ndm_bus * cba_mcec_bus
+            + hha * cba_mcec_hha
+            + hhb * cba_mcec_hhb
         )
         cba_mcec_sub = weighted_sum / ndm
 
@@ -1899,10 +1966,10 @@ async def modeler(
         cba_omsdm_sub = 0
     else:
         total_weighted_cost = (
-                cba_omsdm_sp * cba_ndm_sp +
-                cba_omsdm_bus * cba_ndm_bus +
-                cba_omsdm_hha * hha +
-                cba_omsdm_hhb * hhb
+            cba_omsdm_sp * cba_ndm_sp
+            + cba_omsdm_bus * cba_ndm_bus
+            + cba_omsdm_hha * hha
+            + cba_omsdm_hhb * hhb
         )
         cba_omsdm_sub = total_weighted_cost / ndm
 
@@ -1969,11 +2036,13 @@ async def modeler(
         cba_dgbm_hhb = 0
 
     cba_dgbm_sub = cba_gbm_sub * cba_pen_sub
-    cba_dgbm_paf = (
-            min((paf_deterred_users * paf_deterred_use * paf_gb_hour +
-            paf_sub_users * paf_sub_pct * paf_sub_use * paf_gb_hour +
-            paf_non_sub_users * paf_non_sub_pct * paf_non_sub_use * paf_gb_hour),
-                paf_hours_month_seat * paf_seats * paf_gb_hour)
+    cba_dgbm_paf = min(
+        (
+            paf_deterred_users * paf_deterred_use * paf_gb_hour
+            + paf_sub_users * paf_sub_pct * paf_sub_use * paf_gb_hour
+            + paf_non_sub_users * paf_non_sub_pct * paf_non_sub_use * paf_gb_hour
+        ),
+        paf_hours_month_seat * paf_seats * paf_gb_hour,
     )
     cba_dgbm_oo = cba_dgbm_sub + cba_dgbm_paf
     # endregion
@@ -2036,7 +2105,7 @@ async def modeler(
     cba_aup_sub = cba_aup_sp + cba_aup_bus + cba_aup_hha + cba_aup_hhb  # L18
     cba_aup_paf = paf_revenue * paf_margin  # L19
     cba_aup_oo = cba_aup_sub + cba_aup_paf  # L20
-    logging.info(f'cba_aup_oo: {cba_aup_oo}')
+    logging.info(f"cba_aup_oo: {cba_aup_oo}")
     # endregion
 
     # Consumer Surplus Ratio (Demand Modelling M14-M20)
@@ -2055,10 +2124,14 @@ async def modeler(
         cba_sur_ratio_paf = 0 if cba_aup_paf == 0 else cba_sur_ratio_hhb
 
     cba_sur_ratio_oo = (
-        (cba_sur_ratio_bus * cba_aup_bus +
-         cba_sur_ratio_hha * cba_aup_hha +
-         cba_sur_ratio_hhb * cba_aup_hhb) / cba_aup_oo
-        if not paf_only else 0
+        (
+            cba_sur_ratio_bus * cba_aup_bus
+            + cba_sur_ratio_hha * cba_aup_hha
+            + cba_sur_ratio_hhb * cba_aup_hhb
+        )
+        / cba_aup_oo
+        if not paf_only
+        else 0
     )
     # endregion
     # logging.info(f'CBA Surplus Ratio Complete')
@@ -2100,31 +2173,98 @@ async def modeler(
     # region DCBA Table
     dcba_table_rows, dcba_table_columns = get_dcba_table(
         ndm=ndm,
-        cba_ndm_sp=cba_ndm_sp, cba_nu_sp=cba_nu_sp, cba_gbm_sp=cba_gbm_sp, cba_mcec_sp=cba_mcec_sp,
-        cba_moec_sp=cba_moec_sp, cba_omsdm_sp=cba_omsdm_sp, cba_tsec_sp=cba_tsec_sp, cba_pen_sp=cba_pen_sp,
-        cba_dem_sp=cba_dem_sp, cba_dgbm_sp=cba_dgbm_sp, cba_aup_sp=cba_aup_sp, cba_sur_ratio_sp=cba_sur_ratio_sp,
-        cba_sur_sp=cba_sur_sp, cba_soc_priv_rat_sp=cba_soc_priv_rat_sp, cba_tacb_sp=cba_tacb_sp,
-        cba_ndm_bus=cba_ndm_bus, cba_nu_bus=cba_nu_bus, cba_gbm_bus=cba_gbm_bus, cba_mcec_bus=cba_mcec_bus,
-        cba_moec_bus=cba_moec_bus, cba_omsdm_bus=cba_omsdm_bus, cba_tsec_bus=cba_tsec_bus, cba_pen_bus=cba_pen_bus,
-        cba_dem_bus=cba_dem_bus, cba_dgbm_bus=cba_dgbm_bus, cba_aup_bus=cba_aup_bus, cba_sur_ratio_bus=cba_sur_ratio_bus,
-        cba_sur_bus=cba_sur_bus, cba_soc_priv_rat_bus=cba_soc_priv_rat_bus, cba_tacb_bus=cba_tacb_bus,
-        cba_ndm_hha=cba_ndm_hha, cba_nu_hha=cba_nu_hha, cba_gbm_hha=cba_gbm_hha, cba_mcec_hha=cba_mcec_hha,
-        cba_moec_hha=cba_moec_hha, cba_omsdm_hha=cba_omsdm_hha, cba_tsec_hha=cba_tsec_hha, cba_pen_hha=cba_pen_hha,
-        cba_dem_hha=cba_dem_hha, cba_dgbm_hha=cba_dgbm_hha, cba_aup_hha=cba_aup_hha, cba_sur_ratio_hha=cba_sur_ratio_hha,
-        cba_sur_hha=cba_sur_hha, cba_soc_priv_rat_hha=cba_soc_priv_rat_hha, cba_tacb_hha=cba_tacb_hha,
-        cba_ndm_hhb=cba_ndm_hhb, cba_nu_hhb=cba_nu_hhb, cba_gbm_hhb=cba_gbm_hhb, cba_mcec_hhb=cba_mcec_hhb,
-        cba_moec_hhb=cba_moec_hhb, cba_omsdm_hhb=cba_omsdm_hhb, cba_tsec_hhb=cba_tsec_hhb, cba_pen_hhb=cba_pen_hhb,
-        cba_dem_hhb=cba_dem_hhb, cba_dgbm_hhb=cba_dgbm_hhb, cba_aup_hhb=cba_aup_hhb, cba_sur_ratio_hhb=cba_sur_ratio_hhb,
-        cba_sur_hhb=cba_sur_hhb, cba_soc_priv_rat_hhb=cba_soc_priv_rat_hhb, cba_tacb_hhb=cba_tacb_hhb,
-        cba_nu_sub=cba_nu_sub, cba_gbm_sub=cba_gbm_sub, cba_mcec_sub=cba_mcec_sub, cba_moec_sub=cba_moec_sub,
-        cba_omsdm_sub=cba_omsdm_sub, cba_tsec_sub=cba_tsec_sub, cba_pen_sub=cba_pen_sub, cba_dem_sub=cba_dem_sub,
-        cba_dgbm_sub=cba_dgbm_sub, cba_aup_sub=cba_aup_sub, cba_sur_sub=cba_sur_sub, cba_tacb_sub=cba_tacb_sub,
-        cba_mcec_paf=cba_mcec_paf, cba_moec_paf=cba_moec_paf, cba_omsdm_paf=cba_omsdm_paf, cba_tsec_paf=cba_tsec_paf,
-        cba_dem_paf=cba_dem_paf, cba_dgbm_paf=cba_dgbm_paf, cba_aup_paf=cba_aup_paf, cba_sur_ratio_paf=cba_sur_ratio_paf,
-        cba_sur_paf=cba_sur_paf, cba_soc_priv_rat_paf=cba_soc_priv_rat_paf, cba_tacb_paf=cba_tacb_paf,
-        cba_nu_oo=cba_nu_oo, cba_mcec_oo=cba_mcec_oo, cba_moec_oo=cba_moec_oo, cba_dem_oo=cba_dem_oo,
-        cba_dgbm_oo=cba_dgbm_oo, cba_aup_oo=cba_aup_oo, cba_sur_ratio_oo=cba_sur_ratio_oo,
-        cba_sur_oo=cba_sur_oo, cba_tacb_oo=cba_tacb_oo
+        cba_ndm_sp=cba_ndm_sp,
+        cba_nu_sp=cba_nu_sp,
+        cba_gbm_sp=cba_gbm_sp,
+        cba_mcec_sp=cba_mcec_sp,
+        cba_moec_sp=cba_moec_sp,
+        cba_omsdm_sp=cba_omsdm_sp,
+        cba_tsec_sp=cba_tsec_sp,
+        cba_pen_sp=cba_pen_sp,
+        cba_dem_sp=cba_dem_sp,
+        cba_dgbm_sp=cba_dgbm_sp,
+        cba_aup_sp=cba_aup_sp,
+        cba_sur_ratio_sp=cba_sur_ratio_sp,
+        cba_sur_sp=cba_sur_sp,
+        cba_soc_priv_rat_sp=cba_soc_priv_rat_sp,
+        cba_tacb_sp=cba_tacb_sp,
+        cba_ndm_bus=cba_ndm_bus,
+        cba_nu_bus=cba_nu_bus,
+        cba_gbm_bus=cba_gbm_bus,
+        cba_mcec_bus=cba_mcec_bus,
+        cba_moec_bus=cba_moec_bus,
+        cba_omsdm_bus=cba_omsdm_bus,
+        cba_tsec_bus=cba_tsec_bus,
+        cba_pen_bus=cba_pen_bus,
+        cba_dem_bus=cba_dem_bus,
+        cba_dgbm_bus=cba_dgbm_bus,
+        cba_aup_bus=cba_aup_bus,
+        cba_sur_ratio_bus=cba_sur_ratio_bus,
+        cba_sur_bus=cba_sur_bus,
+        cba_soc_priv_rat_bus=cba_soc_priv_rat_bus,
+        cba_tacb_bus=cba_tacb_bus,
+        cba_ndm_hha=cba_ndm_hha,
+        cba_nu_hha=cba_nu_hha,
+        cba_gbm_hha=cba_gbm_hha,
+        cba_mcec_hha=cba_mcec_hha,
+        cba_moec_hha=cba_moec_hha,
+        cba_omsdm_hha=cba_omsdm_hha,
+        cba_tsec_hha=cba_tsec_hha,
+        cba_pen_hha=cba_pen_hha,
+        cba_dem_hha=cba_dem_hha,
+        cba_dgbm_hha=cba_dgbm_hha,
+        cba_aup_hha=cba_aup_hha,
+        cba_sur_ratio_hha=cba_sur_ratio_hha,
+        cba_sur_hha=cba_sur_hha,
+        cba_soc_priv_rat_hha=cba_soc_priv_rat_hha,
+        cba_tacb_hha=cba_tacb_hha,
+        cba_ndm_hhb=cba_ndm_hhb,
+        cba_nu_hhb=cba_nu_hhb,
+        cba_gbm_hhb=cba_gbm_hhb,
+        cba_mcec_hhb=cba_mcec_hhb,
+        cba_moec_hhb=cba_moec_hhb,
+        cba_omsdm_hhb=cba_omsdm_hhb,
+        cba_tsec_hhb=cba_tsec_hhb,
+        cba_pen_hhb=cba_pen_hhb,
+        cba_dem_hhb=cba_dem_hhb,
+        cba_dgbm_hhb=cba_dgbm_hhb,
+        cba_aup_hhb=cba_aup_hhb,
+        cba_sur_ratio_hhb=cba_sur_ratio_hhb,
+        cba_sur_hhb=cba_sur_hhb,
+        cba_soc_priv_rat_hhb=cba_soc_priv_rat_hhb,
+        cba_tacb_hhb=cba_tacb_hhb,
+        cba_nu_sub=cba_nu_sub,
+        cba_gbm_sub=cba_gbm_sub,
+        cba_mcec_sub=cba_mcec_sub,
+        cba_moec_sub=cba_moec_sub,
+        cba_omsdm_sub=cba_omsdm_sub,
+        cba_tsec_sub=cba_tsec_sub,
+        cba_pen_sub=cba_pen_sub,
+        cba_dem_sub=cba_dem_sub,
+        cba_dgbm_sub=cba_dgbm_sub,
+        cba_aup_sub=cba_aup_sub,
+        cba_sur_sub=cba_sur_sub,
+        cba_tacb_sub=cba_tacb_sub,
+        cba_mcec_paf=cba_mcec_paf,
+        cba_moec_paf=cba_moec_paf,
+        cba_omsdm_paf=cba_omsdm_paf,
+        cba_tsec_paf=cba_tsec_paf,
+        cba_dem_paf=cba_dem_paf,
+        cba_dgbm_paf=cba_dgbm_paf,
+        cba_aup_paf=cba_aup_paf,
+        cba_sur_ratio_paf=cba_sur_ratio_paf,
+        cba_sur_paf=cba_sur_paf,
+        cba_soc_priv_rat_paf=cba_soc_priv_rat_paf,
+        cba_tacb_paf=cba_tacb_paf,
+        cba_nu_oo=cba_nu_oo,
+        cba_mcec_oo=cba_mcec_oo,
+        cba_moec_oo=cba_moec_oo,
+        cba_dem_oo=cba_dem_oo,
+        cba_dgbm_oo=cba_dgbm_oo,
+        cba_aup_oo=cba_aup_oo,
+        cba_sur_ratio_oo=cba_sur_ratio_oo,
+        cba_sur_oo=cba_sur_oo,
+        cba_tacb_oo=cba_tacb_oo,
     )
     # endregion
 
@@ -2161,7 +2301,8 @@ async def modeler(
     logging.info(f"cli_rev_y3: {cli_rev_y3}")
 
     pl_cli_rev_by_year = get_pl_cli_rev_by_year(
-        system_life, inf, pop_growth_rate, tu_rates, cli_rev_y3)
+        system_life, inf, pop_growth_rate, tu_rates, cli_rev_y3
+    )
 
     revenues = list(pl_cli_rev_by_year.values())
     logging.info(f"cli_rev_list = {revenues}")
@@ -2174,8 +2315,15 @@ async def modeler(
     # Fixed labour headcount + variable labour headcount * wage cost per employee / 1m
 
     pl_lab_cos_by_year = get_pl_lab_cos_by_year(
-        system_life, opex_ftes_fixed, opex_ftes_variable, solution_supported_users, cba_pen_sub, pop_growth_rate,
-        labour_cost, inf, tu_rates
+        system_life,
+        opex_ftes_fixed,
+        opex_ftes_variable,
+        solution_supported_users,
+        cba_pen_sub,
+        pop_growth_rate,
+        labour_cost,
+        inf,
+        tu_rates,
     )
     # logging.info(f"pl_lab_cos_by_year = {pl_lab_cos_by_year}")
     # endregion
@@ -2183,9 +2331,7 @@ async def modeler(
     # Other System operating Costs
     # region BP PL OTH SYS OP COS
     pl_oth_sys_op_cos_by_year = get_pl_oth_sys_op_cos_by_year(
-        pl_lab_cos_by_year=pl_lab_cos_by_year,
-        opex_other=opex_other,
-        system_life=system_life
+        pl_lab_cos_by_year=pl_lab_cos_by_year, opex_other=opex_other, system_life=system_life
     )
     # logging.info(f"pl_oth_sys_op_cos_by_year = {pl_oth_sys_op_cos_by_year}")
     # endregion
@@ -2204,26 +2350,25 @@ async def modeler(
     # region BP PL SPEC LIC FEE
     # Calculates the per-annum spectrum cost using a payment function
 
-    pl_spec_fee_by_year = get_pl_spec_fee_by_year(
-        system_life, wacc, spectrum_fee
-    )
+    pl_spec_fee_by_year = get_pl_spec_fee_by_year(system_life, wacc, spectrum_fee)
     # logging.info(f"pl_spec_fee_by_year = {pl_spec_fee_by_year}")
     # endregion
 
     # Maintenance Cost
     # region BP PL Maint COS
     # Calculates the maintenance cost per year
-    pl_maint_cos_by_year = get_pl_maint_cos_by_year(
-        system_life, cons_spd, maint_opex, inf
-    )
+    pl_maint_cos_by_year = get_pl_maint_cos_by_year(system_life, cons_spd, maint_opex, inf)
     # endregion
 
     # Total Operating Costs
     # region BP PL TOT OP COS
     # Sums the operating costs
     pl_tot_op_cos_by_year = get_pl_tot_op_cos_by_year(
-        pl_lab_cos_by_year, pl_oth_sys_op_cos_by_year, pl_bh_pow_op_cos_by_year,
-        pl_spec_fee_by_year, pl_maint_cos_by_year
+        pl_lab_cos_by_year,
+        pl_oth_sys_op_cos_by_year,
+        pl_bh_pow_op_cos_by_year,
+        pl_spec_fee_by_year,
+        pl_maint_cos_by_year,
     )
     totals = list(pl_tot_op_cos_by_year.values())
     pl_tot_op_cos_avg = sum(totals) / len(totals)
@@ -2233,9 +2378,7 @@ async def modeler(
 
     # Subsidies
     # region BP PL SUB
-    pl_sub_by_year = get_pl_sub_by_year(
-        cons_spd, capsub, opsub, system_life, pl_tot_op_cos_by_year
-    )
+    pl_sub_by_year = get_pl_sub_by_year(cons_spd, capsub, opsub, system_life, pl_tot_op_cos_by_year)
     subsidies = list(pl_sub_by_year.values())
     # logging.info(f"subsidies = {subsidies}")
     pl_cli_sub_avg = sum(subsidies) / len(subsidies)
@@ -2244,57 +2387,45 @@ async def modeler(
 
     # Total Revenues
     # region BP PL TOT REV
-    pl_tot_rev_by_year = get_pl_tot_rev_by_year(
-        pl_cli_rev_by_year, pl_sub_by_year
-    )
+    pl_tot_rev_by_year = get_pl_tot_rev_by_year(pl_cli_rev_by_year, pl_sub_by_year)
     # logging.info(f"pl_tot_rev_by_year = {pl_tot_rev_by_year}")
     # endregion
 
     # Operating Profit
     # region BP PL OP PROF
     # Subtracts operating costs from total revenues
-    pl_op_prof_by_year = get_pl_op_prof_by_year(
-        pl_tot_rev_by_year, pl_tot_op_cos_by_year
-    )
+    pl_op_prof_by_year = get_pl_op_prof_by_year(pl_tot_rev_by_year, pl_tot_op_cos_by_year)
     ebitdas = list(pl_op_prof_by_year.values())
     # logging.info(f"pl_op_prof_by_year = {pl_op_prof_by_year}")
-    pl_op_profit_avg = sum(ebitdas)/len(ebitdas)
+    pl_op_profit_avg = sum(ebitdas) / len(ebitdas)
     # logging.info(f"pl_op_profit_avg = {pl_op_profit_avg}")
 
     # endregion
 
     # BP PL Depreciation
     # region BP PL Dep
-    pl_dep_by_year = get_pl_dep_by_year(
-        system_life, cons_spd
-    )
+    pl_dep_by_year = get_pl_dep_by_year(system_life, cons_spd)
     # logging.info(f"pl_dep_by_year = {pl_dep_by_year}")
     # endregion
 
     # BP PL EBIT
     # region BP PL EBIT
     # Subtraction of depreciation from operating profit
-    pl_ebit_by_year = get_pl_ebit_by_year(
-        pl_op_prof_by_year, pl_dep_by_year
-    )
+    pl_ebit_by_year = get_pl_ebit_by_year(pl_op_prof_by_year, pl_dep_by_year)
     # logging.info(f"pl_ebit_by_year = {pl_ebit_by_year}")
     # endregion
 
     # BP Interest Payments
     # region BP PL INT PAY
     # logging.info("Region BP PL INT PAY")
-    pl_int_by_year = get_pl_int_by_year(
-        system_life, cons_spd, debt_prop, fin_cos
-    )
+    pl_int_by_year = get_pl_int_by_year(system_life, cons_spd, debt_prop, fin_cos)
     # logging.info(f"pl_int_by_year = {pl_int_by_year}")
     # endregion
 
     # BP Earnings Before Tax
     # region BP PL EBT
     # logging.info("Region BP PL EBT")
-    pl_ebt_by_year = get_pl_ebt_by_year(
-        pl_ebit_by_year, pl_int_by_year
-    )
+    pl_ebt_by_year = get_pl_ebt_by_year(pl_ebit_by_year, pl_int_by_year)
     ebits = list(pl_ebt_by_year.values())
     pl_ebt_avg = sum(ebits) / len(ebits)
     # logging.info(f"pl_ebt_by_year = {pl_ebt_by_year}")
@@ -2303,9 +2434,7 @@ async def modeler(
     # BP Tax
     # region BP PL Tax
     # logging.info("Region BP PL Tax")
-    pl_tax_by_year = get_pl_tax_by_year(
-        pl_ebt_by_year, tax_rate
-    )
+    pl_tax_by_year = get_pl_tax_by_year(pl_ebt_by_year, tax_rate)
     # logging.info(f"pl_tax_by_year = {pl_tax_by_year}")
     # endregion
 
@@ -2319,10 +2448,8 @@ async def modeler(
     # region BP PL Table
     # logging.info("Region BP PL Table")
     pl_table_columns = [
-                           {"title": "Line Item", "data": "label"},
-                       ] + [
-                           {"title": f"Year {year}", "data": f"y{year}"} for year in range(1, 11)
-                       ]
+        {"title": "Line Item", "data": "label"},
+    ] + [{"title": f"Year {year}", "data": f"y{year}"} for year in range(1, 11)]
 
     pl_table_rows = [
         build_keyed_row("Client Revenues", "cli_rev", pl_cli_rev_by_year),
@@ -2352,24 +2479,25 @@ async def modeler(
     # BP CF Cash In
     # region BP CF CAS IN
 
-    cf_cash_in_by_year = get_cf_cash_in_by_year (
-     pl_cli_rev_by_year, pl_sub_by_year
-    )
+    cf_cash_in_by_year = get_cf_cash_in_by_year(pl_cli_rev_by_year, pl_sub_by_year)
     # endregion
 
     # BP CF Cash Out
     # region BP CF CAS OUT
 
-    cf_cash_out_by_year = get_cf_cash_out_by_year (
-        pl_lab_cos_by_year, pl_oth_sys_op_cos_by_year, pl_bh_pow_op_cos_by_year, pl_spec_fee_by_year, pl_maint_cos_by_year, pl_tax_by_year
+    cf_cash_out_by_year = get_cf_cash_out_by_year(
+        pl_lab_cos_by_year,
+        pl_oth_sys_op_cos_by_year,
+        pl_bh_pow_op_cos_by_year,
+        pl_spec_fee_by_year,
+        pl_maint_cos_by_year,
+        pl_tax_by_year,
     )
     # endregion
 
     # BP CF Net Cashflow
     # region BP CF NET CAS
-    cf_net_by_year = get_cf_net_by_year(
-        cf_cash_in_by_year, cf_cash_out_by_year
-    )
+    cf_net_by_year = get_cf_net_by_year(cf_cash_in_by_year, cf_cash_out_by_year)
 
     cf_nets_all = list(cf_net_by_year.values())  # all nets 1-10
     cf_y0 = cons_spd * -1
@@ -2381,15 +2509,13 @@ async def modeler(
 
     # BP CF Cumulative Cashflow
     # region BP CF CUM CAS
-    cf_cum_by_year = get_cf_cum_by_year(
-      cf_net_by_year, cons_spd
-    )
+    cf_cum_by_year = get_cf_cum_by_year(cf_net_by_year, cons_spd)
     # logging.info(f"cf_cum_by_year: {cf_cum_by_year}")
     # endregion
 
     # BP CF Net Present Value
     # region BP CF NPV
-    cf_npv = npf.npv(wacc,cf_nets_y1_y10) - cons_spd
+    cf_npv = npf.npv(wacc, cf_nets_y1_y10) - cons_spd
     cf_irr = npf.irr(cf_nets_all)
     if np.isnan(cf_irr):
         cf_irr = 0
@@ -2426,7 +2552,6 @@ async def modeler(
 
     arpu_hh = round(arpu_id * hh_size, 2)
 
-
     # endregion
 
     # BP CF Investment and Operating Cash Flow Statement Table
@@ -2440,16 +2565,28 @@ async def modeler(
         build_inv_row("Client Revenues", "cli_rev", pl_cli_rev_by_year),
         build_inv_row("Subsidies", "pl_sub", pl_sub_by_year),
         build_inv_row("Total Cash In", "cf_cash_in", cf_cash_in_by_year, year0_value=0.0),
-        {"label": "Construction Spend", "y0": float(cons_spd), **{f"y{year}": "" for year in range(1, 11)}},
+        {
+            "label": "Construction Spend",
+            "y0": float(cons_spd),
+            **{f"y{year}": "" for year in range(1, 11)},
+        },
         build_inv_row("Labour Costs", "pl_lab_cos", pl_lab_cos_by_year),
-        build_inv_row("Other System Operating Costs", "pl_oth_sys_op_cos", pl_oth_sys_op_cos_by_year),
-        build_inv_row("Backhaul & Power Operating Costs", "pl_bh_pow_op_cos", pl_bh_pow_op_cos_by_year),
+        build_inv_row(
+            "Other System Operating Costs", "pl_oth_sys_op_cos", pl_oth_sys_op_cos_by_year
+        ),
+        build_inv_row(
+            "Backhaul & Power Operating Costs", "pl_bh_pow_op_cos", pl_bh_pow_op_cos_by_year
+        ),
         build_inv_row("Spectrum Licence Fees", "pl_spec_fee", pl_spec_fee_by_year),
         build_inv_row("Maintenance Cost", "pl_maint_cos", pl_maint_cos_by_year),
         build_inv_row("Tax Payable", "pl_tax", pl_tax_by_year),
-        build_inv_row("Total Cash Out", "cf_cash_out", cf_cash_out_by_year, year0_value=float(cons_spd)),
+        build_inv_row(
+            "Total Cash Out", "cf_cash_out", cf_cash_out_by_year, year0_value=float(cons_spd)
+        ),
         build_inv_row("Net Cash Flow", "cf_net", cf_net_by_year, year0_value=-1 * float(cons_spd)),
-        build_inv_row("Cumulative Cash Flow", "cf_cum", cf_cum_by_year, year0_value=-1 * float(cons_spd)),
+        build_inv_row(
+            "Cumulative Cash Flow", "cf_cum", cf_cum_by_year, year0_value=-1 * float(cons_spd)
+        ),
     ]
 
     # endregion
@@ -2460,18 +2597,31 @@ async def modeler(
 
     outcomes_table_columns = [
         {"title": "Outcome", "data": "label"},
-        {"title": "Value", "data": "Value"}
+        {"title": "Value", "data": "Value"},
     ]
     outcomes_table_rows = []
 
     if not paf_only:
         pa_cba_moec_sub = cba_moec_sub * 12
-        avg_cost_dm_m =  (pa_capex_per_decision_maker + pa_ps_capex_per_decision_maker + pa_cba_moec_sub)/12
-        outcomes_table_rows.extend([
-            {"label": "Solution Capex per potential decision maker (ex PAF)", "Value": f"${scpdm:,.2f}"},
-            {"label": "Annual Operating cost per decision maker (ex PAF)", "Value": f"${pa_cba_moec_sub:,.2f}"},
-            {"label": "Monthly average cost of service per decision maker", "Value": f"${avg_cost_dm_m:,.2f}"}
-        ])
+        avg_cost_dm_m = (
+            pa_capex_per_decision_maker + pa_ps_capex_per_decision_maker + pa_cba_moec_sub
+        ) / 12
+        outcomes_table_rows.extend(
+            [
+                {
+                    "label": "Solution Capex per potential decision maker (ex PAF)",
+                    "Value": f"${scpdm:,.2f}",
+                },
+                {
+                    "label": "Annual Operating cost per decision maker (ex PAF)",
+                    "Value": f"${pa_cba_moec_sub:,.2f}",
+                },
+                {
+                    "label": "Monthly average cost of service per decision maker",
+                    "Value": f"${avg_cost_dm_m:,.2f}",
+                },
+            ]
+        )
     pl_cli_rev_avg = pl_cli_rev_avg * 1_000_000
     pl_cli_sub_avg = pl_cli_sub_avg * 1_000_000
     pl_tot_op_cos_avg = pl_tot_op_cos_avg * 1_000_000
@@ -2483,27 +2633,44 @@ async def modeler(
     else:
         users_supported_prop = solution_supported_users / total_potential_users_all_types
 
-    outcomes_table_rows.extend([
-        {"label": "Additional private costs per decision maker", "Value": f"${cba_omsdm_sub:,.2f}"},
-        {"label": "Average Annual operator revenue (US$)", "Value": f"${pl_cli_rev_avg:,.0f}"},
-        {"label": "Average Annual costs (US$)", "Value": f"${pl_tot_op_cos_avg:,.0f}"},
-        {"label": "Average Annual operating profit (EBITDA) (US$)", "Value": f"${pl_op_profit_avg:,.0f}"},
-        {"label": "Average Annual EBT (US$)", "Value": f"${pl_ebt_avg:,.0f}"},
-        {"label": "Financial Return on Investment (IRR of CashFlows)", "Value": f"{cf_irr:.2%}"},
-        {"label": "Average annual social benefit (US$)", "Value": f"${soc_ben_avg:,.0f}"},
-        {"label": "Population geographic coverage", "Value": f"{total_potential_users_all_types:,}"},
-        {"label": "Users supported by the solution", "Value": f"{solution_supported_users:,}"},
-        {"label": "Home users taking up the solution", "Value": f"{cba_dem_hh:,}"},
-        {"label": "Business users taking up the solution", "Value": f"{round(cba_dem_bus):,}"},
-        {"label": "Service provider users taking up the solution", "Value": f"{cba_dem_sp:,}"},
-        {"label": "Predicted Users of Public Access Facilities", "Value": f"{cba_dem_paf:,}"},
-        {"label": "Proportion of total potential private users supported", "Value": f"{users_supported_prop:.2%}"},
-        {"label": "Adoption level (% of possible subscribers)", "Value": f"{cba_pen_sub:.2%}"},
-        {"label": "Average Revenue per Service Provider User", "Value": f"${arpu_sp:.2f}"},
-        {"label": "Average Revenue per Business User", "Value": f"${arpu_bus:.2f}"},
-        {"label": "Average Revenue per Household", "Value": f"${arpu_hh:.2f}"},
-        {"label": "Average Revenue per Individual User", "Value": f"${arpu_id:.2f}"}
-    ])
+    outcomes_table_rows.extend(
+        [
+            {
+                "label": "Additional private costs per decision maker",
+                "Value": f"${cba_omsdm_sub:,.2f}",
+            },
+            {"label": "Average Annual operator revenue (US$)", "Value": f"${pl_cli_rev_avg:,.0f}"},
+            {"label": "Average Annual costs (US$)", "Value": f"${pl_tot_op_cos_avg:,.0f}"},
+            {
+                "label": "Average Annual operating profit (EBITDA) (US$)",
+                "Value": f"${pl_op_profit_avg:,.0f}",
+            },
+            {"label": "Average Annual EBT (US$)", "Value": f"${pl_ebt_avg:,.0f}"},
+            {
+                "label": "Financial Return on Investment (IRR of CashFlows)",
+                "Value": f"{cf_irr:.2%}",
+            },
+            {"label": "Average annual social benefit (US$)", "Value": f"${soc_ben_avg:,.0f}"},
+            {
+                "label": "Population geographic coverage",
+                "Value": f"{total_potential_users_all_types:,}",
+            },
+            {"label": "Users supported by the solution", "Value": f"{solution_supported_users:,}"},
+            {"label": "Home users taking up the solution", "Value": f"{cba_dem_hh:,}"},
+            {"label": "Business users taking up the solution", "Value": f"{round(cba_dem_bus):,}"},
+            {"label": "Service provider users taking up the solution", "Value": f"{cba_dem_sp:,}"},
+            {"label": "Predicted Users of Public Access Facilities", "Value": f"{cba_dem_paf:,}"},
+            {
+                "label": "Proportion of total potential private users supported",
+                "Value": f"{users_supported_prop:.2%}",
+            },
+            {"label": "Adoption level (% of possible subscribers)", "Value": f"{cba_pen_sub:.2%}"},
+            {"label": "Average Revenue per Service Provider User", "Value": f"${arpu_sp:.2f}"},
+            {"label": "Average Revenue per Business User", "Value": f"${arpu_bus:.2f}"},
+            {"label": "Average Revenue per Household", "Value": f"${arpu_hh:.2f}"},
+            {"label": "Average Revenue per Individual User", "Value": f"${arpu_id:.2f}"},
+        ]
+    )
     # endregion
 
     output_data = {
@@ -2557,14 +2724,14 @@ async def modeler(
         "inv_table_rows": inv_table_rows,
         "outcomes_table_columns": outcomes_table_columns,
         "outcomes_table_rows": outcomes_table_rows,
-        "detailed_results": ldf.to_dict(orient='records'),
+        "detailed_results": ldf.to_dict(orient="records"),
         "bom_table_columns": bom_table_columns,
         "bom_table_rows": bom_table_rows,
         "pbom_table_columns": pbom_table_columns,
         "pbom_table_rows": pbom_table_rows,
         "coverage_maps": coverage_maps,
         "net_summary_table_columns": net_summary_table_columns,
-        "net_summary_table_rows": net_summary_table_rows
+        "net_summary_table_rows": net_summary_table_rows,
     }
 
     return ModelerOutput(**output_data)

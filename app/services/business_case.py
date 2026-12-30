@@ -6,15 +6,15 @@ import numpy_financial as npf
 
 
 def get_pl_lab_cos_by_year(
-        system_life: int,
-        opex_ftes_fixed: float,
-        opex_ftes_variable: float,
-        total_users_supported: float,
-        cba_pen_sub: float,
-        pop_growth_rate: float,
-        labour_cost: float,
-        inf: float,
-        tu_rates: dict
+    system_life: int,
+    opex_ftes_fixed: float,
+    opex_ftes_variable: float,
+    total_users_supported: float,
+    cba_pen_sub: float,
+    pop_growth_rate: float,
+    labour_cost: float,
+    inf: float,
+    tu_rates: dict,
 ) -> dict:
     pl_lab_cos_by_year = {}
 
@@ -38,8 +38,12 @@ def get_pl_lab_cos_by_year(
 
             # Labour headcount
             labour_headcount = (
-                    opex_ftes_fixed +
-                    opex_ftes_variable * total_users_supported * (cba_pen_sub / 100) * tu_rate * pop_multiplier
+                opex_ftes_fixed
+                + opex_ftes_variable
+                * total_users_supported
+                * (cba_pen_sub / 100)
+                * tu_rate
+                * pop_multiplier
             )
             # logging.info(f"Year {year}: labour_headcount = {labour_headcount}")
 
@@ -57,9 +61,7 @@ def get_pl_lab_cos_by_year(
 
 
 def get_pl_oth_sys_op_cos_by_year(
-    system_life: int,
-    pl_lab_cos_by_year: dict,
-    opex_other: float
+    system_life: int, pl_lab_cos_by_year: dict, opex_other: float
 ) -> dict:
     pl_oth_sys_op_cos_by_year = {}
 
@@ -85,10 +87,7 @@ def get_pl_oth_sys_op_cos_by_year(
 
 
 def get_pl_bh_pow_op_cos_by_year(
-    system_life: int,
-    backhaul_opex: float,
-    power_opex: float,
-    inf: float
+    system_life: int, backhaul_opex: float, power_opex: float, inf: float
 ) -> dict:
     pl_bh_pow_op_cos_by_year = {}
     annual_base = (backhaul_opex + power_opex) / system_life
@@ -106,11 +105,7 @@ def get_pl_bh_pow_op_cos_by_year(
     return pl_bh_pow_op_cos_by_year
 
 
-def get_pl_spec_fee_by_year(
-    system_life: int,
-    wacc: float,
-    spectrum_fee: float
-) -> dict:
+def get_pl_spec_fee_by_year(system_life: int, wacc: float, spectrum_fee: float) -> dict:
     pl_spec_fee_by_year = {}
 
     # Calculate Year 3 payment using PMT formula
@@ -131,15 +126,12 @@ def get_pl_spec_fee_by_year(
 
 
 def get_pl_maint_cos_by_year(
-    system_life: int,
-    cons_spd: float,
-    maint_opex: float,
-    inf: float
+    system_life: int, cons_spd: float, maint_opex: float, inf: float
 ) -> dict:
     pl_maint_cos_by_year = {}
     # logging.info("Entering P&L Maintenance Cost By Year")
     # logging.info(f"System life is {system_life}, Construction spend {cons_spd}, Maintenance Opex {maint_opex}, "
-                 # f"and inflation is {inf}")
+    # f"and inflation is {inf}")
 
     for year in range(1, 11):
         years_elapsed = year - 1
@@ -162,17 +154,17 @@ def get_pl_tot_op_cos_by_year(
     pl_oth_sys_op_cos_by_year: dict,
     pl_bh_pow_op_cos_by_year: dict,
     pl_spec_fee_by_year: dict,
-    pl_maint_cos_by_year: dict
+    pl_maint_cos_by_year: dict,
 ) -> dict:
     pl_tot_op_cos_by_year = {}
 
     for year in range(1, 11):
         pl_tot_op_cos = (
-            pl_lab_cos_by_year.get(f"pl_lab_cos_y{year}", 0) +
-            pl_oth_sys_op_cos_by_year.get(f"pl_oth_sys_op_cos_y{year}", 0) +
-            pl_bh_pow_op_cos_by_year.get(f"pl_bh_pow_op_cos_y{year}", 0) +
-            pl_spec_fee_by_year.get(f"pl_spec_fee_y{year}", 0) +
-            pl_maint_cos_by_year.get(f"pl_maint_cos_y{year}", 0)
+            pl_lab_cos_by_year.get(f"pl_lab_cos_y{year}", 0)
+            + pl_oth_sys_op_cos_by_year.get(f"pl_oth_sys_op_cos_y{year}", 0)
+            + pl_bh_pow_op_cos_by_year.get(f"pl_bh_pow_op_cos_y{year}", 0)
+            + pl_spec_fee_by_year.get(f"pl_spec_fee_y{year}", 0)
+            + pl_maint_cos_by_year.get(f"pl_maint_cos_y{year}", 0)
         )
         # logging.info(f"Year {year}: pl_tot_op_cos_y{year} = {pl_tot_op_cos}")
         pl_tot_op_cos_by_year[f"pl_tot_op_cos_y{year}"] = pl_tot_op_cos
@@ -180,10 +172,7 @@ def get_pl_tot_op_cos_by_year(
     return pl_tot_op_cos_by_year
 
 
-def get_pl_op_prof_by_year(
-    pl_tot_rev_by_year: dict,
-    pl_tot_op_cos_by_year: dict
-) -> dict:
+def get_pl_op_prof_by_year(pl_tot_rev_by_year: dict, pl_tot_op_cos_by_year: dict) -> dict:
     pl_op_prof_by_year = {}
     # logging.info("Entering the Operational Profit by Year")
     # logging.info("Dumping the Client Revenue object")
@@ -201,10 +190,7 @@ def get_pl_op_prof_by_year(
     return pl_op_prof_by_year
 
 
-def get_pl_dep_by_year(
-    system_life: int,
-    total_system_cost: float
-) -> dict:
+def get_pl_dep_by_year(system_life: int, total_system_cost: float) -> dict:
     pl_dep_by_year = {}
     annual_dep = total_system_cost / system_life
 
@@ -221,10 +207,7 @@ def get_pl_dep_by_year(
     return pl_dep_by_year
 
 
-def get_pl_ebit_by_year(
-    pl_op_prof_by_year: dict,
-    pl_dep_by_year: dict
-) -> dict:
+def get_pl_ebit_by_year(pl_op_prof_by_year: dict, pl_dep_by_year: dict) -> dict:
     pl_ebit_by_year = {}
 
     for year in range(1, 11):
@@ -239,12 +222,7 @@ def get_pl_ebit_by_year(
     return pl_ebit_by_year
 
 
-def get_pl_int_by_year(
-    system_life: int,
-    cons_spd: float,
-    debt_prop: float,
-    fin_cos: float
-) -> dict:
+def get_pl_int_by_year(system_life: int, cons_spd: float, debt_prop: float, fin_cos: float) -> dict:
     pl_int_by_year = {}
 
     base_interest_payment = cons_spd * debt_prop * fin_cos
@@ -263,12 +241,9 @@ def get_pl_int_by_year(
     return pl_int_by_year
 
 
-def get_pl_ebt_by_year(
-    pl_ebit_by_year: dict,
-    pl_int_by_year: dict
-) -> dict:
+def get_pl_ebt_by_year(pl_ebit_by_year: dict, pl_int_by_year: dict) -> dict:
     pl_ebt_by_year = {}
-    #logging.info("entering Calculate EBIT by year")
+    # logging.info("entering Calculate EBIT by year")
 
     for year in range(1, 11):
         ebit = pl_ebit_by_year.get(f"pl_ebit_y{year}", 0)
@@ -281,10 +256,7 @@ def get_pl_ebt_by_year(
     return pl_ebt_by_year
 
 
-def get_pl_tax_by_year(
-    pl_ebt_by_year: dict,
-    tax_rate: float
-) -> dict:
+def get_pl_tax_by_year(pl_ebt_by_year: dict, tax_rate: float) -> dict:
     pl_tax_by_year = {}
     # logging.info("entering profit & loss tax by year")
     for year in range(1, 11):
@@ -296,10 +268,7 @@ def get_pl_tax_by_year(
     return pl_tax_by_year
 
 
-def get_pl_prof_by_year(
-    pl_ebt_by_year: dict,
-    pl_tax_by_year: dict
-) -> dict:
+def get_pl_prof_by_year(pl_ebt_by_year: dict, pl_tax_by_year: dict) -> dict:
     pl_prof_by_year = {}
     # logging.info("entering profit & loss profit by year")
     for year in range(1, 11):
@@ -314,11 +283,7 @@ def get_pl_prof_by_year(
 
 
 def get_pl_sub_by_year(
-    cons_spd: float,
-    capsub: float,
-    opsub: float,
-    system_life: int,
-    pl_tot_op_cos_by_year: dict
+    cons_spd: float, capsub: float, opsub: float, system_life: int, pl_tot_op_cos_by_year: dict
 ) -> dict:
     pl_sub_by_year = {}
 
@@ -343,9 +308,7 @@ def get_pl_sub_by_year(
     return pl_sub_by_year
 
 
-def get_pl_cli_rev_by_year(
-        system_life, inf, pop_growth_rate, tu_rates, cli_rev_y3
-):
+def get_pl_cli_rev_by_year(system_life, inf, pop_growth_rate, tu_rates, cli_rev_y3):
     pl_cli_rev_by_year = {}
 
     for year in range(1, 11):
@@ -381,10 +344,7 @@ def get_pl_cli_rev_by_year(
     return pl_cli_rev_by_year
 
 
-def get_pl_tot_rev_by_year(
-    pl_cli_rev_by_year: dict,
-    pl_sub_by_year: dict
-) -> dict:
+def get_pl_tot_rev_by_year(pl_cli_rev_by_year: dict, pl_sub_by_year: dict) -> dict:
     pl_tot_rev_by_year = {}
 
     for year in range(1, 11):
@@ -399,10 +359,7 @@ def get_pl_tot_rev_by_year(
     return pl_tot_rev_by_year
 
 
-def get_cf_cash_in_by_year(
-    pl_cli_rev_by_year: dict,
-    pl_sub_by_year: dict
-) -> dict:
+def get_cf_cash_in_by_year(pl_cli_rev_by_year: dict, pl_sub_by_year: dict) -> dict:
     cf_cash_in_by_year = {}
 
     for year in range(1, 11):
@@ -423,18 +380,18 @@ def get_cf_cash_out_by_year(
     pl_bh_pow_op_cos_by_year: dict,
     pl_spec_fee_by_year: dict,
     pl_maint_cos_by_year: dict,
-    pl_tax_by_year: dict
+    pl_tax_by_year: dict,
 ) -> dict:
     cf_cash_out_by_year = {}
 
     for year in range(1, 11):
         cash_out = (
-            pl_lab_cos_by_year.get(f"pl_lab_cos_y{year}", 0) +
-            pl_oth_sys_op_cos_by_year.get(f"pl_oth_sys_op_cos_y{year}", 0) +
-            pl_bh_pow_op_cos_by_year.get(f"pl_bh_pow_op_cos_y{year}", 0) +
-            pl_spec_fee_by_year.get(f"pl_spec_fee_y{year}", 0) +
-            pl_maint_cos_by_year.get(f"pl_maint_cos_y{year}", 0) +
-            pl_tax_by_year.get(f"pl_tax_y{year}", 0)
+            pl_lab_cos_by_year.get(f"pl_lab_cos_y{year}", 0)
+            + pl_oth_sys_op_cos_by_year.get(f"pl_oth_sys_op_cos_y{year}", 0)
+            + pl_bh_pow_op_cos_by_year.get(f"pl_bh_pow_op_cos_y{year}", 0)
+            + pl_spec_fee_by_year.get(f"pl_spec_fee_y{year}", 0)
+            + pl_maint_cos_by_year.get(f"pl_maint_cos_y{year}", 0)
+            + pl_tax_by_year.get(f"pl_tax_y{year}", 0)
         )
         # logging.info(f"Year {year}: cf_cash_out_y{year} = {cash_out}")
         cf_cash_out_by_year[f"cf_cash_out_y{year}"] = cash_out
@@ -442,10 +399,7 @@ def get_cf_cash_out_by_year(
     return cf_cash_out_by_year
 
 
-def get_cf_net_by_year(
-    cf_cash_in_by_year: dict,
-    cf_cash_out_by_year: dict
-) -> dict:
+def get_cf_net_by_year(cf_cash_in_by_year: dict, cf_cash_out_by_year: dict) -> dict:
     cf_net_by_year = {}
 
     for year in range(1, 11):
@@ -459,10 +413,7 @@ def get_cf_net_by_year(
     return cf_net_by_year
 
 
-def get_cf_cum_by_year(
-    cf_net_by_year: dict,
-    cons_spd: float
-) -> dict:
+def get_cf_cum_by_year(cf_net_by_year: dict, cons_spd: float) -> dict:
     cf_cum_by_year = {}
     cf_net_y0 = -1 * cons_spd
     # logging.info(f"cf_net_out_y0 = {cf_net_y0}")
