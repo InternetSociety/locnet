@@ -414,13 +414,11 @@ Ruff checks and formats the Python code. mypy checks its types. `pyproject.toml`
 * The line length is 100 characters. The target version is Python 3.14.
 * Ruff must accept the FastAPI parameter functions, such as `Depends`, `Form`, and `Query`, as argument defaults.
 * mypy must use the Pydantic plugin. It must check the body of an untyped function, reject an implicit optional type, and report an unused `type: ignore` comment.
-* The requirements files must pin Ruff, mypy, and each type package to an exact version.
+* The requirements files must pin Ruff, mypy, and each type package in the test image to an exact version. This includes a type package that another type package installs.
 * Each third-party library that the checked code imports must have type information. When a library does not include it, install its type package in the test image. Do not turn off the import check for a library that has a type package.
+* When a library has no type information and no type package, name it in the mypy configuration as a library without types. `numpy_financial` is the only such library.
 * Run Ruff and mypy in the `test` service. Its database is temporary, so a check cannot change the runtime database.
-
-### Excluded files
-
-`app/services/modeling.py` and `app/services/business_case.py` hold the financial model. Ruff does not check or format these two files. mypy reports no error in them. mypy still reads them, so that it checks each call that other code makes to them. The exclusion of a file ends when tested code replaces it. No other file is excluded.
+* Ruff checks every Python file in the repository. mypy checks every Python file in `app/`. No file is excluded from either check.
 
 ## Testing standard
 
