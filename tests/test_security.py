@@ -1,10 +1,35 @@
 import unittest
 from unittest.mock import AsyncMock, patch
 
+import pytest
+from fastapi import HTTPException, Request
 from httpx import AsyncClient
 
 from app.config import settings
-from app.security import minimum_authentication_response_time
+from app.security import minimum_authentication_response_time, require_same_origin
+
+
+def test_same_origin_uses_host_and_forwarded_scheme_only():
+    headers = [
+        (b"host", b"public.example:8443"),
+        (b"x-forwarded-proto", b"https"),
+        (b"x-forwarded-host", b"other.example"),
+    ]
+
+    def request(origin):
+        return Request(
+            {
+                "type": "http",
+                "scheme": "http",
+                "path": "/",
+                "headers": [*headers, (b"origin", origin)],
+            }
+        )
+
+    require_same_origin(request(b"https://public.example:8443"))
+    with pytest.raises(HTTPException) as denied:
+        require_same_origin(request(b"https://other.example"))
+    assert denied.value.status_code == 403
 
 
 class AuthenticationResponseTimingTests(unittest.IsolatedAsyncioTestCase):

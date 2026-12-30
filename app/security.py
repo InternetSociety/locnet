@@ -45,22 +45,30 @@ def require_api_csrf(request: Request) -> None:
     verify_csrf_token(request, request.headers.get("x-csrf-token"))
 
 
+def public_origin(request: Request) -> str:
+    forwarded = request.headers.get("x-forwarded-proto")
+    scheme = forwarded.split(",")[0].strip() if forwarded else request.url.scheme
+    return f"{scheme}://{request.headers.get('host', '')}"
+
+
 def require_same_origin(request: Request) -> None:
-    """Require an unsafe proxy-forwarded request to originate on this site."""
-    scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
-    host = request.headers.get("x-forwarded-host", request.headers.get("host", ""))
-    expected_origin = f"{scheme}://{host}"
-    source = request.headers.get("origin") or request.headers.get("referer")
+    """Use Referer only when the browser did not send Origin."""
+    origin = request.headers.get("origin")
+    source = origin if origin is not None else request.headers.get("referer")
     if not source:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin")
 
-    parsed = urlsplit(source)
+    try:
+        parsed = urlsplit(source)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin") from exc
     if (
         parsed.scheme not in {"http", "https"}
         or not parsed.netloc
         or parsed.username is not None
         or parsed.password is not None
-        or f"{parsed.scheme}://{parsed.netloc}" != expected_origin
+        or (origin is not None and origin != f"{parsed.scheme}://{parsed.netloc}")
+        or f"{parsed.scheme}://{parsed.netloc}" != public_origin(request)
     ):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid origin")
 

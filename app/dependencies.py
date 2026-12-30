@@ -1,5 +1,7 @@
+from collections.abc import AsyncIterator
 from typing import Annotated
 
+import httpx
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +20,15 @@ from app.services.users import InvalidCredentials
 
 DatabaseSession = Annotated[AsyncSession, Depends(get_database_session)]
 bearer_scheme = HTTPBearer(auto_error=False)
+
+
+async def get_database_editor_client() -> AsyncIterator[httpx.AsyncClient]:
+    # An editor cookie set by one administrator must never reach another.
+    async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
+        yield client
+
+
+DatabaseEditorClient = Annotated[httpx.AsyncClient, Depends(get_database_editor_client)]
 
 
 def get_data_repository(session: DatabaseSession) -> DataRepository:

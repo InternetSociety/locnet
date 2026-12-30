@@ -6,6 +6,8 @@ services:
       target: production
     restart: always
     container_name: web-locnet
+    ports:
+      - "127.0.0.1:8000:8000"
     env_file:
       - .env
     environment:
@@ -32,19 +34,6 @@ services:
         condition: service_healthy
     volumes:
       - ./runtime:/app/runtime:rw
-
-  proxy:
-    image: nginx:1.27.4-alpine
-    restart: always
-    depends_on:
-      web-locnet:
-        condition: service_healthy
-      sqlite-web:
-        condition: service_started
-    ports:
-      - "8000:80"
-    volumes:
-      - ./nginx/locnet.conf:/etc/nginx/conf.d/default.conf:ro
 
   test:
     image: locnet:test
@@ -81,6 +70,7 @@ services:
       - python -m app.e2e_seed && fastapi run app/main.py
     environment:
       DATABASE_URL: sqlite+aiosqlite:////app/e2e-runtime/app.db
+      DATABASE_EDITOR_URL: http://e2e-sqlite-web:8080
       SEED_DATABASE_PATH: /usr/src/app/app/data/app.db
       JWT_SECRET: test-only-jwt-secret
       E2E_ADMIN_EMAIL: admin-e2e@example.com
@@ -94,8 +84,8 @@ services:
       WPOP_API_URL: http://e2e-external:8000
       WPOP_API_TOKEN: e2e-token
       MAP_TILE_BASE_URL: http://e2e-external:8000
-    tmpfs:
-      - /app/e2e-runtime
+    volumes:
+      - e2e-runtime:/app/e2e-runtime
     ports:
       - "8011:8000"
     profiles:
@@ -103,6 +93,26 @@ services:
     depends_on:
       e2e-external:
         condition: service_healthy
+
+  e2e-sqlite-web:
+    build:
+      context: ./database_admin
+    profiles:
+      - playwright
+    depends_on:
+      test-web:
+        condition: service_healthy
+    volumes:
+      - e2e-runtime:/app/runtime
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/admin/database/', timeout=2)"
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
   e2e-external:
     image: locnet:test
@@ -125,6 +135,8 @@ services:
     depends_on:
       test-web:
         condition: service_healthy
+      e2e-sqlite-web:
+        condition: service_healthy
     environment:
       PLAYWRIGHT_BASE_URL: http://test-web:8000
       CI: "${CI:-}"
@@ -141,5 +153,11 @@ services:
       - playwright
 
 volumes:
+  e2e-runtime:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: size=64m
   spa-node-modules:
   playwright-node-modules:

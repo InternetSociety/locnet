@@ -19,6 +19,7 @@ from app.schemas.modeling import (
     DefaultsDetail,
     SiteTextResponse,
 )
+from app.security import public_origin
 from app.services.reference_data import (
     calculate_characteristics,
     get_bounds,
@@ -881,23 +882,12 @@ def _public_proxy_base(request: Request) -> str:
     HTTPS. If we build the (mandatory) absolute tile URLs from that scheme, the
     browser blocks them as *mixed content* on an HTTPS page.
 
-    To stay correct in every environment we honour the standard reverse-proxy
-    headers that cloudflared sets (``X-Forwarded-Proto`` / ``X-Forwarded-Host``),
-    falling back to the request's own scheme/host when they are absent (e.g. local
-    development, where the page is served over plain HTTP without a tunnel). An
+    Use the public Host and the forwarded scheme when available. An
     explicit ``MAP_PUBLIC_BASE_URL`` in config always wins if provided."""
     route_prefix = "/web" if request.url.path.startswith("/web/") else ""
     proxy_path = f"{route_prefix}/api/tiles"
-    if MAP_PUBLIC_BASE_URL:
-        return f"{MAP_PUBLIC_BASE_URL.rstrip('/')}{proxy_path}"
-
-    forwarded_proto = request.headers.get("x-forwarded-proto")
-    scheme = forwarded_proto.split(",")[0].strip() if forwarded_proto else request.url.scheme
-
-    forwarded_host = request.headers.get("x-forwarded-host") or request.headers.get("host")
-    host = forwarded_host.split(",")[0].strip() if forwarded_host else request.url.netloc
-
-    return f"{scheme}://{host}{proxy_path}"
+    base = MAP_PUBLIC_BASE_URL or public_origin(request)
+    return f"{base.rstrip('/')}{proxy_path}"
 
 
 def _rewrite_tile_urls(body: bytes, proxy_base: str) -> bytes:

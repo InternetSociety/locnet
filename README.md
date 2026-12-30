@@ -115,7 +115,7 @@ docker compose run --rm web-locnet python -m app.admin remove-user user@example.
 
 The production database is `runtime/app.db`. Docker Compose bind-mounts the host `runtime/` directory into the application container.
 The same directory is mounted read/write by the internal sqlite-web service. It is
-available only through the Nginx-protected administrator editor at `/admin/database/`;
+available only through the administrator editor at `/admin/database/`, which the application protects;
 sqlite-web has no published port or separate credentials.
 
 A normal image rebuild does not replace this file. At container startup, the entry point completes these actions:
