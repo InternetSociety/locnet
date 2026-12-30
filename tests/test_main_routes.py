@@ -23,6 +23,7 @@ async def test_tile_addresses_ignore_forwarded_host(
     application.dependency_overrides[get_current_api_principal] = lambda: object()
     monkeypatch.setattr(lookups, "MAP_PUBLIC_BASE_URL", override)
     headers = {"Host": "public.example:8443", "X-Forwarded-Host": "other.example"}
+    headers["Sec-Fetch-Site"] = "same-origin"
     if scheme:
         headers["X-Forwarded-Proto"] = scheme
 
@@ -31,7 +32,9 @@ async def test_tile_addresses_ignore_forwarded_host(
 
     upstream = AsyncClient(transport=MockTransport(tile_provider))
     with patch("app.routers.lookups.httpx.AsyncClient", return_value=upstream):
-        response = await client.get(f"{prefix}/api/tiles/style.json", headers=headers)
+        response = await client.get(
+            f"{prefix}/api/tiles/maps/hybrid-v4/style.json", headers=headers
+        )
     assert response.status_code == 200
     assert response.json() == {"url": expected}
 

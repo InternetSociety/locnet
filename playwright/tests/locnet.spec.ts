@@ -293,6 +293,14 @@ test("can use example data and generate output", async ({ page }) => {
   // Spreadsheet serializers only include explicitly marked data sheets.
   await expect(coverageMaps.locator("[data-sheet]")).toHaveCount(0);
 
+  for (const card of await coverageMaps.getByTestId(/^coverage-map-/).all()) {
+    await expect(card.getByRole("button", { name: "Zoom in" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "Zoom out" })).toBeVisible();
+    const logo = card.getByRole("link", { name: "MapTiler", exact: true });
+    await expect(logo).toHaveAttribute("href", "https://www.maptiler.com/");
+    await expect(logo.getByRole("img")).toBeVisible();
+  }
+
   const expectedDownloads = [
     ["Download CSV", /\.csv$/],
     ["Download Excel", /\.xlsx$/],
@@ -303,6 +311,13 @@ test("can use example data and generate output", async ({ page }) => {
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: buttonName }).click(),
+      buttonName === "Download PDF" && (async () => {
+        const printing = page.locator("body.print-mode").getByTestId("coverage-maps");
+        await expect(printing.locator('img[src^="data:image/png"]:visible')).toHaveCount(locnetModel.locations.length);
+        await expect(printing.getByRole("button", { name: /^Zoom / })).toHaveCount(0);
+        await expect(printing.getByRole("img", { name: "MapTiler" })).toHaveCount(0);
+        await expect(printing).toBeVisible();
+      })(),
     ]);
     expect(download.suggestedFilename()).toMatch(extension);
 

@@ -51,6 +51,33 @@ def public_origin(request: Request) -> str:
     return f"{scheme}://{request.headers.get('host', '')}"
 
 
+def _http_origin(url: str) -> tuple[str, str, int] | None:
+    try:
+        parsed = urlsplit(url)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname or "@" in parsed.netloc:
+            return None
+        port = parsed.port
+    except ValueError:
+        return None
+    if port is None:
+        port = 443 if parsed.scheme == "https" else 80
+    return parsed.scheme, parsed.hostname, port
+
+
+def require_map_origin(request: Request) -> None:
+    site = request.headers.get("sec-fetch-site")
+    if site is not None:
+        if site == "same-origin":
+            return
+    else:
+        source = _http_origin(request.headers.get("referer", ""))
+        if source and source == _http_origin(
+            settings.map_public_base_url or public_origin(request)
+        ):
+            return
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid map origin")
+
+
 def require_same_origin(request: Request) -> None:
     """Use Referer only when the browser did not send Origin."""
     origin = request.headers.get("origin")

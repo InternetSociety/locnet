@@ -45,7 +45,9 @@ async def test_tile_key_reaches_provider_but_not_logs(client, tile_key, caplog):
 
     upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
     with patch("app.routers.lookups.httpx.AsyncClient", return_value=upstream):
-        response = await client.get("/web/api/tiles/example")
+        response = await client.get(
+            "/web/api/tiles/tiles/v4/tiles.json", headers={"Sec-Fetch-Site": "same-origin"}
+        )
     assert response.status_code == 200
     assert response.content == b"tile"
     assert_private(caplog, tile_key, "tiles.invalid")
@@ -59,7 +61,9 @@ async def test_tile_error_logs_status_and_preserves_response(client, tile_key, c
 
     upstream = httpx.AsyncClient(transport=httpx.MockTransport(provider))
     with patch("app.routers.lookups.httpx.AsyncClient", return_value=upstream):
-        response = await client.get("/web/api/tiles/example")
+        response = await client.get(
+            "/web/api/tiles/tiles/v4/tiles.json", headers={"Sec-Fetch-Site": "same-origin"}
+        )
     assert response.status_code == 403
     assert response.json() == {"detail": "private-detail"}
     assert_private(caplog, tile_key, "tiles.invalid")
@@ -72,7 +76,9 @@ async def test_tile_timeout_logs_only_safe_diagnostics(client, tile_key, caplog)
 
     upstream = httpx.AsyncClient(transport=httpx.MockTransport(timeout))
     with patch("app.routers.lookups.httpx.AsyncClient", return_value=upstream):
-        response = await client.get("/web/api/tiles/example")
+        response = await client.get(
+            "/web/api/tiles/tiles/v4/tiles.json", headers={"Sec-Fetch-Site": "same-origin"}
+        )
     assert response.status_code == 502
     assert response.json() == {"detail": "Error fetching map tiles."}
     assert_private(caplog, tile_key, "tiles.invalid")
@@ -87,7 +93,9 @@ async def test_invalid_tile_url_keeps_server_error_private(application, tile_key
     transport = httpx.ASGITransport(app=application, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         with patch("app.routers.lookups.httpx.AsyncClient", return_value=upstream):
-            response = await client.get("/web/api/tiles/example")
+            response = await client.get(
+                "/web/api/tiles/tiles/v4/tiles.json", headers={"Sec-Fetch-Site": "same-origin"}
+            )
     assert response.status_code == 500
     assert response.text == "Internal Server Error"
     assert_private(caplog, tile_key, "tiles.invalid")
