@@ -201,7 +201,6 @@ async def modeler(
     tower_costs = []
     location_population_estimates = []
     tech_use = []  # A list that will store all technology types in use
-    paf_facilities = 0
     paf_seats = 0
     paf_seat_cost = 0
     user_final_year_peak_mbps = (
@@ -299,7 +298,7 @@ async def modeler(
         # The zip function allows to read multiple lists in parallel
         # On a per-lcation basis, find the power type
 
-        for nt, sectors in zip(location.network_type, location.sectors):
+        for nt, sectors in zip(location.network_type, location.sectors, strict=False):
             access_capex = sector_power_use = users_sector = downlink_mbps = sector_mbps = (
                 cost_per_sector
             ) = sector_coverage = 0
@@ -383,7 +382,7 @@ async def modeler(
                 paf_seats += loc_paf_seats
                 users_sector = paf_users_per_seat
                 users_supported = users_sector * sectors
-                # Re-set downlink mbps to reflect peak hour demand in final year times number of seats
+                # Final-year peak demand per seat multiplied by the number of seats.
                 downlink_mbps = round((user_final_year_peak_mbps * loc_paf_seats), 2)
             else:
                 users_supported = calculate_access_users_supported(
@@ -436,13 +435,14 @@ async def modeler(
                     households_supported * ((labour_cost * 8) + 50) * location.radius
                 )
                 logging.info(f"capex per sector: {capex_per_sector}")
-            else:  # In the case of Mobile and FWA we take the cost per sector from the technologies table
+            else:
+                # Mobile and FWA use the cost per sector from the technologies table.
                 capex_per_sector = tech["cost_per_sector"]
             capex_per_sector = capex_per_sector * tech_refresh
             access_capex = sectors * capex_per_sector
             logging.info(f"access capex: {access_capex}")
 
-            # load on the cost of power use over the lifetime of the access considering power type available
+            # Add lifetime power costs for the available power type.
             if power_type == "power_solar":
                 sector_power_use = 0
             elif power_type == "power_hybrid":
@@ -498,7 +498,7 @@ async def modeler(
                     "vegetation_factor": vegetation_factor,
                     "spectrum_mhz": spectrum_mhz,  # the amount of spectrum per sector
                     "ue_per_sector": ue_per_sector,  # maximum users supported by the technology
-                    "users_per_ue": users_per_ue,  # changed to household size from static FWA figure
+                    "users_per_ue": users_per_ue,  # Household size for FWA
                     "cell_radius": round(cell_radius, 2),
                     "coverage_area": round(coverage_area, 2),
                     "population_covered": round(pop_covered),
@@ -562,7 +562,10 @@ async def modeler(
 
         # For each location process backhaul links
         for link, cost_base, cost_mbps in zip(
-            location.backhaul_links, location.backhaul_cost_base, location.backhaul_cost_mbps
+            location.backhaul_links,
+            location.backhaul_cost_base,
+            location.backhaul_cost_mbps,
+            strict=False,
         ):
             # logging.info(f'Processing backhaul {link}')
             backhaul = next((item for item in backhaul_data if item["name"] == link), None)
@@ -585,10 +588,10 @@ async def modeler(
             # Set up an empty list for annual monthly variable bandwidth charges per user
             annual_monthly_variable_per_user = []
             # Iterate over the years of the system life
-            for year in range(int(system_life)):
+            for _year in range(int(system_life)):
                 monthly_charges = []
                 # Iterate over the months in each year
-                for month in range(12):
+                for _month in range(12):
                     # calculate monthly per user backhaul charge
                     user_monthly_charge = current_user_traffic * backhaul_cost_mbps
                     # append the charge to the monthly list
@@ -616,7 +619,8 @@ async def modeler(
 
         # For each location process power system required
         logging.info(
-            f"Location {location} has a power system of {location.power_type} consumption of {location_watts}"
+            f"Location {location} has a power system of {location.power_type} "
+            f"consumption of {location_watts}"
         )
 
         # Power Model setup
@@ -824,7 +828,7 @@ async def modeler(
         logging.info("Backhaul was underprovisioned")
         # If it's underprovisioned, find out by how much
         underprovision = solution_supported_users - bh_aggregate_users_supported
-        # Find  how many new instances of the lowest cost backhaul we'd need to make up the difference
+        # Find how many extra instances of the lowest-cost backhaul cover the shortfall.
         new_bh_instances = ceil(underprovision / lc_backhaul_user_support)
         logging.info(f"{new_bh_instances} more instances of {lc_backhaul_type} will be added.")
         # Fix the underprovision by adding more instances of the lowest cost backhaul
@@ -878,7 +882,8 @@ async def modeler(
     annual_weighted_bh_charges = []
     for i in range(system_life):
         weighted_avg = (
-            bdf["bh_proportion"] * bdf["monthly_charges_per_user"].apply(lambda x: x[i])
+            bdf["bh_proportion"]
+            * bdf["monthly_charges_per_user"].apply(lambda x, index=i: x[index])
         ).sum()
         charge = round(bh_aggregate_monthly_fixed + (weighted_avg * solution_supported_users), 2)
         annual_weighted_bh_charges.append(charge)
@@ -888,7 +893,7 @@ async def modeler(
     backhaul_opex = int(round(backhaul_avg_monthly_opex * system_life * 12))
     backhaul_annual_opex = [int(round(val * 12)) for val in annual_weighted_bh_charges]
 
-    # Backhaul cost provided by the model including CapEx, monthly fixed, and monthly variable charges
+    # Backhaul cost includes CapEx, fixed charges and variable charges over the system life.
     backhaul_cost = int(round(backhaul_capex + backhaul_opex))
     # endregion
 
@@ -985,7 +990,7 @@ async def modeler(
     # region DC
 
     # Demand Curve Parameters
-    # Add a function here later to get different curve parameters from the db based on the model required
+    # A future function could select curve parameters from the database for each model.
     # In the db these parameters exist as model=default, parameters a, b, and c.
     dc_parameter_a = 0.0335842563942767  # Demand Modelling B27
     dc_parameter_b = 0.0158100053635772  # Demand Modelling B28
@@ -1031,7 +1036,6 @@ async def modeler(
         paf_deterred_use = 0
         paf_gb_hour = 0
         paf_usd_hour = 0
-        seats_users = 0
         paf_non_sub_pct = 0
         paf_sub_pct = 0
         paf_deterred_pct = 0
@@ -1058,16 +1062,25 @@ async def modeler(
     rate = (1 + wacc) / (1 + inf) - 1
     # endregion
 
-    # Characteristics of Service and Community Benefit Analysis Calculations CBA General Demand Modelling B7-B10
+    # Characteristics of Service and Community Benefit Analysis Calculations
+    # CBA General Demand Modelling B7-B10
     # region CBA GENERAL
-    # Number of decision makers is the sum of service providers, businesses, and household decision makers
+    # Decision makers include service providers, businesses and household decision makers.
     # logging.info("Region CBA General")
     # logging.info("Limiting number of decision makers based on coverage provided")
     # logging.info(f"Total number of users supported by the system is {solution_supported_users}")
     # logging.info(f"Unadjusted households is {households} and size is {hh_size}")
-    # logging.info(f"Unadjusted number of service providers proposed is {service_providers} with {sp_users_avg}")
-    # logging.info(f"Unadjusted number of businesses is {businesses} with {bus_users_avg} users each")
-    # logging.info(f"Unadjusted Business users are {bus_users} and total users are {total_potential_users_all_types}")
+    # logging.info(
+    #     f"Unadjusted number of service providers proposed is {service_providers} "
+    #     f"with {sp_users_avg}"
+    # )
+    # logging.info(
+    #     f"Unadjusted number of businesses is {businesses} with {bus_users_avg} users each"
+    # )
+    # logging.info(
+    #     f"Unadjusted Business users are {bus_users} and total users are "
+    #     f"{total_potential_users_all_types}"
+    # )
 
     # Priority 1: Service Provider Users
     # sp_users are first in line. We take the minimum of total supported or total SP users.
@@ -1101,7 +1114,8 @@ async def modeler(
 
     else:
         logging.info(
-            "No capacity was left or no users were available, zeroing out household and business users "
+            "No capacity was left or no users were available, zeroing out household "
+            "and business users "
         )
         supported_bus_users = 0
         supported_household_users = 0
@@ -1200,29 +1214,23 @@ async def modeler(
     occb_maint_cost_m = (
         (pa_capex_per_decision_maker + pa_ps_capex_per_decision_maker) * maint_opex / 12
     )
-    # Maintenance Cost Annual occb_maint_cost_a (Demand Modelling Q26)
-    occb_maint_cost_a = occb_maint_cost_m * 12
+    # Keep the annual calculations on NumPy scalars for their overflow warnings.
+    occb_maint_cost_m * 12  # Q26
     # Fixed Labour Monthly occb_labour_fixed_m (Demand Modelling P27)
     occb_labour_fixed_m = (opex_ftes_fixed * labour_monthly) / cba_ndm_oo
-    # Fixed Labour Annual occb_labour_fixed_a (Demand Modelling Q27)
-    occb_labour_fixed_a = occb_labour_fixed_m * 12
     # Variable Labour Monthly occb_labour_var_m (Demand Modelling P28)
     # Monthly variable labour cost per decision maker based on FTEs per 100 users
     occb_labour_var_m = ((cba_nu_sub / 100) * opex_ftes_variable * labour_monthly) / ndm
-    # Variable Labour Annual occb_labour_var_a (Demand Modelling Q28)
-    occb_labour_var_a = occb_labour_var_m * 12
     # Other OCCB Monthly occb_other_m (Demand Modelling P29)
     # Office costs and other overheads, a percent of fixed and variable labour charges
     occb_other_m = (occb_labour_fixed_m + occb_labour_var_m) * opex_other
-    # Other OCCB Annual occb_other_a (Demand Modelling Q29)
-    occb_other_a = occb_other_m * 12
     # Spectrum OCCB Monthly occb_spectrum_m (Demand Modelling P30)
     monthly_payment = npf.pmt(monthly_rate, months, -spectrum_fee)
     occb_spectrum_m = monthly_payment / ndm
-    # Spectrum OCCB Annual occb_spectrum_a (Demand Modelling Q30)
-    occb_spectrum_a = occb_spectrum_m * 12
+    occb_spectrum_m * 12  # Q30
     # Backhaul OCCB Monthly occb_backhaul_m (Demand Modelling P31)
-    # =PMT('User interface'!$C$35/12,system_life*12,-Builder_results_api!B8)*(1+'User interface'!C28)^3/$B$18
+    # =PMT('User interface'!$C$35/12,system_life*12,-Builder_results_api!B8)
+    #     *(1+'User interface'!C28)^3/$B$18
     # pmt(wacc/12, months, -backhaul_opex) * (1 +
     monthly_payment = npf.pmt(monthly_rate, months, -backhaul_opex)
     occb_backhaul_m = monthly_payment * ((inflation_adjustment) / ndm)
@@ -1231,13 +1239,11 @@ async def modeler(
     # logging.info(f"backhaul_opex: {backhaul_opex}")
     # logging.info(f"monthly_payment: {monthly_payment}")
 
-    # Backhaul OCCB Annual occb_backhaul_m (Demand Modelling Q31)
-    occb_backhaul_a = occb_backhaul_m * 12
+    occb_backhaul_m * 12  # Q31
     # Power OCCB Monthly occb_power_m (Demand Modelling P32)
     monthly_payment = npf.pmt(monthly_rate, months, -power_opex)
     occb_power_m = (monthly_payment * (1 + inf) ** 3) / ndm
-    # Power OCCB Annual occb_power_a (Demand Modelling Q32)
-    occb_power_a = occb_power_m * 12
+    occb_power_m * 12  # Q32
     # OCCB Monthly (Demand Modelling P33)
     # Total Monthly Operating Cost per Decision Maker
     occb_total_m = (
@@ -1257,8 +1263,7 @@ async def modeler(
     # logging.info(f"occb_backhaul_m: {occb_backhaul_m}")
     # logging.info(f"occb_power_m: {occb_power_m}")
 
-    # OCCB Annual (Demand Modelling Q33)
-    occb_total_a = occb_total_m * 12
+    occb_total_m * 12  # Q33
     # endregion
     # logging.info(f'CBA OCCB Complete')
 
@@ -1342,7 +1347,7 @@ async def modeler(
 
     # Penetration Rate cba_pen (Demand Modelling I14-I18)
     # region CBA PEN
-    # Model of declining adoption as service becomes less affordable or less accessible due to PAF crowding
+    # Adoption declines as service becomes less affordable or PAF crowding limits access.
 
     # Service Providers Penetration cba_pen_sp (Demand Modelling I14)
     if paf_only:
@@ -1353,8 +1358,10 @@ async def modeler(
 
     # Households Above Median Penetration cba_pen_hha (Demand Modelling I16)
     # Business Penetration cba_pen_bus (Demand Modelling I15)
-    # Includes cost as a proportion of income, a crowding factor for PFAS, and demand curve parameters
-    # =IF('User interface'!C64="Yes",0,MIN(EXP((H16/('User interface'!C10*4*1.5*IF(users_public_facility=0,1,MAX(EXP(-0.004*users_public_facility),0.7)))-B$27)/(-B$28)),0.95))
+    # Includes the share of income, facility crowding and demand curve parameters.
+    # =IF('User interface'!C64="Yes",0,MIN(EXP((H16/('User interface'!C10*4*1.5
+    #     *IF(users_public_facility=0,1,MAX(EXP(-0.004*users_public_facility),0.7)))
+    #     -B$27)/(-B$28)),0.95))
 
     # logging.info("==== Calculating cba_pen_hha ====")
     # logging.info(f"paf_only: {paf_only}")
@@ -1405,8 +1412,9 @@ async def modeler(
     # logging.info(f'CBA Penetration Rate hha and Bus Complete')
 
     # Households Below Median Penetration cba_pen_hhb (Demand Modelling I17)
-    # Includes cost as a proportion of income, a crowding factor for PFAS, and demand curve parameters
-    # Compared to HHA, has a lower income allocation multiplier, tighter crowding penalty, different cost input
+    # Includes the share of income, facility crowding and demand curve parameters.
+    # Compared to HHA, use a lower income multiplier, tighter crowding penalty
+    # and a different cost input.
     # logging.info("==== Calculating cba_pen_hhb ====")
     # logging.info(f"paf_only: {paf_only}")
     # logging.info(f"paf_seats: {paf_seats}")
@@ -1445,7 +1453,8 @@ async def modeler(
         cba_pen_wt_hha = cba_pen_hha * cba_ndm_hha
         cba_pen_wt_hhb = cba_pen_hhb * cba_ndm_hhb
         # logging.info(
-        #     f"Weighted CBA values: cba_pen_wt_sp = {cba_pen_wt_sp:.4f}, cba_pen_wt_bus = {cba_pen_wt_bus:.4f}, "
+        #     f"Weighted CBA values: cba_pen_wt_sp = {cba_pen_wt_sp:.4f}, "
+        #     f"cba_pen_wt_bus = {cba_pen_wt_bus:.4f}, "
         #     f"cba_pen_wt_hha = {cba_pen_wt_hha:.4f}, cba_pen_wt_hhb = {cba_pen_wt_hhb:.4f}"
         # )
 
@@ -1471,9 +1480,16 @@ async def modeler(
         cba_mcec_oo = discounted * (1 - capsub)
 
     # Service Providers MCEC cba_mcec_sp (Demand Modelling E14)
-    """
-    In contract negotiations, while there are more users within in a service provider, they are only using it for work purposes etc and a such there is just a negotiated outcome that decision makers will be prepared to pay more than an average household, but not significantly more – it is just an assumption of double based on the fact that it is more mission critical and there are multiple users).  Similar for corporate users it is 1.5 times. It is a simple approach but there is no real basis for complicating and already complicated model further in the opinion of economist Barry Burgan
-    """
+    (
+        "\n    In contract negotiations, while there are more users within in a service "
+        "provider, they are only using it for work purposes etc and a such there is just a "
+        "negotiated outcome that decision makers will be prepared to pay more than an average "
+        "household, but not significantly more – it is just an assumption of double based on "
+        "the fact that it is more mission critical and there are multiple users).  Similar for "
+        "corporate users it is 1.5 times. It is a simple approach but there is no real basis "
+        "for complicating and already complicated model further in the opinion of economist "
+        "Barry Burgan\n    "
+    )
     if service_providers == 0:
         cba_mcec_sp = 0
     else:
@@ -1522,7 +1538,6 @@ async def modeler(
     # logging.info(f'Entering PAF MCEC Demand Modelling E19')
 
     # X26–X29: Penetration inputs
-    cvac_a_pen = 1
     cvac_hha_pen = min(
         math.exp((cba_moec_hha / (hh_income_week * 4 * 1.5) - dc_parameter_a) / -dc_parameter_b),
         0.95,
@@ -1579,23 +1594,6 @@ async def modeler(
     paf_noncon_users = paf_non_sub_users * paf_non_sub_pct + paf_deterred_users
     logging.info(f"Actual users of the PAF {paf_noncon_users}")
 
-    # PAF use in Hours Subscribers (Subscriber Use) (B56)
-    paf_sub_hours = paf_sub_users * sub_hours_per_user
-
-    # PAF use in Hours Non-Subscribers (Non Subscriber Use) (B57)
-    paf_non_sub_hours = paf_non_sub_users * non_sub_hours_per_user
-
-    # PAF use in Hours Deferred Users (Deferred User Use) (B58)
-    paf_deterred_hours = paf_deterred_users * deterred_hours_per_user
-
-    # PAF use per month (B59)
-    paf_monthly_use = paf_sub_hours + paf_non_sub_hours + paf_deterred_hours
-
-    # Congestion Rate (B62)
-    paf_congest_rate = False
-    if paf_present and paf_monthly_capacity > 0:
-        paf_congest_rate = paf_monthly_use / paf_monthly_capacity
-
     # PAF Annual Revenue (B46)
     paf_revenue = paf_hours_month_seat * paf_seats * paf_usd_hour * 12
     # PAF Margin compared to Internet Provider (B47)
@@ -1629,7 +1627,7 @@ async def modeler(
     # region CBA OMSDM
 
     # Other monthly spend per pervice provider omsdm_sp (Demand Modelling G14)
-    # Monthly amortised cost of purchasing mobile devices for all users supported by service providers,
+    # Monthly amortised device cost for users supported by service providers,
     # then distributes that cost across the number of SP decision makers.
     if cba_ndm_sp == 0:
         cba_omsdm_sp = 0
@@ -1695,7 +1693,8 @@ async def modeler(
     # logging.info(f"monthly_payment: {monthly_payment}")
     # logging.info(f"cba_omsdm_hhb: {cba_omsdm_hhb}")
 
-    # Other monthly cost per Service Provider Decision Maker Subtotal cba_omsdm_sub (Demand Modelling G18)
+    # Other monthly cost per Service Provider Decision Maker Subtotal
+    # cba_omsdm_sub (Demand Modelling G18)
     # Weighted average of monthly mobile device costs across all decision maker groups
     if cba_ndm_sp == 0:
         cba_omsdm_sub = 0
@@ -1791,10 +1790,14 @@ async def modeler(
 
         # # X26–X29: Penetration inputs unused by current version of the application
         # cvac_a_pen = 1
-        # cvac_hha_pen = min(math.exp((cba_moec_hha / (hh_income_week * 4 * 1.5) - dc_parameter_a) / -dc_parameter_b),
-        #                    0.95)  # X28
-        # cvac_hhb_pen = min(math.exp((cba_moec_hhb / (hh_income_week * 4 * 0.75) - dc_parameter_a) / -dc_parameter_b),
-        #                    0.95)  # x29
+        # cvac_hha_pen = min(
+        #     math.exp((cba_moec_hha / (hh_income_week * 4 * 1.5) - dc_parameter_a)
+        #              / -dc_parameter_b), 0.95
+        # )  # X28
+        # cvac_hhb_pen = min(
+        #     math.exp((cba_moec_hhb / (hh_income_week * 4 * 0.75) - dc_parameter_a)
+        #              / -dc_parameter_b), 0.95
+        # )  # x29
 
     # endregion
 
@@ -1817,18 +1820,6 @@ async def modeler(
     logging.info(f"paf_monthly_capacity: {paf_monthly_capacity}")
     logging.info(f"paf_capacity_scale: {paf_capacity_scale}")
 
-    deterred_component = paf_deterred_hours
-    # logging.info(f"deterred_component (paf_deterred_hours): {deterred_component}")
-
-    sub_component = paf_sub_hours
-    # logging.info(f"sub_component (paf_sub_hours): {sub_component}")
-
-    non_sub_component = paf_non_sub_hours
-    # logging.info(f"non_sub_component (paf_non_sub_hours): {non_sub_component}")
-
-    sum_component = paf_monthly_use
-    # logging.info(f"sum_component (paf_monthly_use): {sum_component}")
-
     # Log final calculation
     # logging.info(f"paf_revenue B46: {paf_revenue}")
 
@@ -1848,9 +1839,16 @@ async def modeler(
         cba_mcec_oo = discounted * (1 - capsub)
 
     # Service Providers MCEC cba_mcec_sp (Demand Modelling E14)
-    """
-    In contract negotiations, while there are more users within in a service provider, they are only using it for work purposes etc and a such there is just a negotiated outcome that decision makers will be prepared to pay more than an average household, but not significantly more – it is just an assumption of double based on the fact that it is more mission critical and there are multiple users).  Similar for corporate users it is 1.5 times. It is a simple approach but there is no real basis for complicating and already complicated model further in the opinion of economist Barry Burgan
-    """
+    (
+        "\n    In contract negotiations, while there are more users within in a service "
+        "provider, they are only using it for work purposes etc and a such there is just a "
+        "negotiated outcome that decision makers will be prepared to pay more than an average "
+        "household, but not significantly more – it is just an assumption of double based on "
+        "the fact that it is more mission critical and there are multiple users).  Similar for "
+        "corporate users it is 1.5 times. It is a simple approach but there is no real basis "
+        "for complicating and already complicated model further in the opinion of economist "
+        "Barry Burgan\n    "
+    )
     if service_providers == 0:
         cba_mcec_sp = 0
     else:
@@ -1924,7 +1922,7 @@ async def modeler(
     # region CBA OMSDM
 
     # Other monthly spend per pervice provider omsdm_sp (Demand Modelling G14)
-    # Monthly amortised cost of purchasing mobile devices for all users supported by service providers,
+    # Monthly amortised device cost for users supported by service providers,
     # then distributes that cost across the number of SP decision makers.
     if cba_ndm_sp == 0:
         cba_omsdm_sp = 0
@@ -2515,7 +2513,8 @@ async def modeler(
 
     # BP CF Net Present Value
     # region BP CF NPV
-    cf_npv = npf.npv(wacc, cf_nets_y1_y10) - cons_spd
+    # Preserve the NPV calculation's numerical warnings even though only IRR is reported.
+    npf.npv(wacc, cf_nets_y1_y10) - cons_spd
     cf_irr = npf.irr(cf_nets_all)
     if np.isnan(cf_irr):
         cf_irr = 0
