@@ -26,6 +26,8 @@ def editor_requests(application):
             raise httpx.ReadTimeout(f"private-detail {request.url}")
         if request.url.path.endswith("/offline"):
             raise httpx.ConnectError("connection refused")
+        if request.url.path.endswith("/missing"):
+            return httpx.Response(404, stream=httpx.ByteStream(b"missing table"))
         if request.url.path.endswith("/import/"):
             return httpx.Response(
                 302,
@@ -164,6 +166,16 @@ async def test_editor_success_omits_upstream_address(client, admin, editor_reque
     assert response.status_code == 200
     (request,) = editor_requests
     assert request.url.host not in caplog.text
+
+
+async def test_editor_404_is_forwarded_without_logging(client, admin, editor_requests, caplog):
+    caplog.set_level(logging.INFO)
+    caplog.clear()
+    response = await client.get(EDITOR + "missing")
+    assert len(editor_requests) == 1
+    assert response.status_code == 404
+    assert response.content == b"missing table"
+    assert not any(caplog.messages)
 
 
 @pytest.mark.parametrize(

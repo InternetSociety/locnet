@@ -945,6 +945,9 @@ async def proxy_tiles(path: str, request: Request):
             return PlainTextResponse("Internal Server Error", status_code=500)
         raise HTTPException(status_code=502, detail="Error fetching map tiles.") from exc
 
+    if upstream.status_code >= 400:
+        logging.error("MapTiler returned HTTP %d", upstream.status_code)
+
     content_type = upstream.headers.get("content-type", "application/octet-stream")
     content = upstream.content
 

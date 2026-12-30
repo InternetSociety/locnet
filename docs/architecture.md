@@ -160,6 +160,7 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 * Do not log the address of an outgoing request. An address can hold a credential. The map-tile address holds the API key.
 * Do not log the text of an exception that an HTTP library raises. The text can hold the address.
 * When an outgoing request fails, log the name of the outside service and the type of the exception.
+* When an outside service answers with an error status, also log the status code. For a coverage service, also log the error detail that the service returns, unless the detail holds the address of the service or a credential.
 
 ### Route contract
 

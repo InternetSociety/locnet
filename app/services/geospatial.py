@@ -6,6 +6,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any, Protocol
+from urllib.parse import unquote
 
 import httpx
 
@@ -33,6 +34,30 @@ class GeospatialServiceError(RuntimeError):
 
 class GeospatialConfigurationError(GeospatialServiceError):
     pass
+
+
+def _safe_error_detail(response: httpx.Response) -> str:
+    try:
+        body = response.json()
+        if not isinstance(body, dict) or body.get("detail") is None:
+            return ""
+        detail = str(body["detail"])
+    except ValueError, RecursionError:
+        return ""
+
+    decoded = unquote(detail)
+    folded = decoded.casefold()
+    # A redirect can change the host and drop the original Authorization header.
+    for hop in [*response.history, response]:
+        request = hop.request
+        token = request.headers.get("Authorization", "").removeprefix("Bearer ")
+        if token and (token in detail or token in decoded):
+            return ": detail withheld"
+        if request.url.raw_host.decode("ascii").casefold() in folded:
+            return ": detail withheld"
+        if request.url.host.casefold() in folded:
+            return ": detail withheld"
+    return ": " + " ".join(detail.splitlines())
 
 
 class CoverageService(Protocol):
@@ -109,15 +134,23 @@ class GeospatialClient:
         try:
             response = await self.http_client.post(url, **kwargs)
             response.raise_for_status()
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+            if status >= 400:
+                logging.error(
+                    "%s API request failed: %s HTTP %d%s",
+                    service,
+                    type(exc).__name__,
+                    status,
+                    _safe_error_detail(exc.response),
+                )
+            else:
+                logging.error("%s API request failed: %s", service, type(exc).__name__)
+            raise GeospatialServiceError(f"{service} API returned HTTP {status}") from exc
         except (httpx.HTTPError, httpx.InvalidURL, httpx.StreamError) as exc:
-            # Neither the exception nor a provider's error detail is safe to log.
             logging.error("%s API request failed: %s", service, type(exc).__name__)
             if not isinstance(exc, httpx.HTTPError):
                 raise
-            if isinstance(exc, httpx.HTTPStatusError):
-                raise GeospatialServiceError(
-                    f"{service} API returned HTTP {exc.response.status_code}"
-                ) from exc
             raise GeospatialServiceError(f"{service} API request failed") from exc
 
         try:
