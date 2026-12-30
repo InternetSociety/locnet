@@ -1,0 +1,27 @@
+{% extends "reference_data.html" %}
+{% block title %}{{ text.sources_title }} | LocNet{% endblock %}
+{% block content %}
+  <h1>{{ text.sources_title }}</h1>
+  <p>{{ text.sources_intro }}</p>
+  <section class="scroll">
+    <table>
+      <thead><tr>
+        <th>{{ text.sources_default }}</th><th>{{ text.sources_publisher }}</th>
+        <th>{{ text.sources_release }}</th><th>{{ text.sources_years }}</th>
+      </tr></thead>
+      <tbody>
+      {% for source, entries in history.items() %}
+        {% set entry = entries[0] %}
+        {% for table in source.tables %}
+          <tr>
+            <td>{{ text[source.labels[loop.index0]] }}</td>
+            <td>{{ 'United Nations' if source.name == 'labour' and not entry.imported_at else source.publisher }}</td>
+            <td>{{ entry.label }}</td>
+            <td>{{ years(entry.stats[table].years) }}</td>
+          </tr>
+        {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+{% endblock %}

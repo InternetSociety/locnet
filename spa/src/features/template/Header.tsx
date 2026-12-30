@@ -1,3 +1,4 @@
+import { useIntl } from '../form/Intl.utils';
 import { Text } from '../form/Intl';
 import styles from './Header.module.css';
 import { IframeModalButton } from './IFrameModalButton';
@@ -6,6 +7,7 @@ import { ModelFileControls } from '../locnet/ModelFileControls';
 import { getCsrfToken, getCurrentUser } from '../auth/session';
 
 export const Header = () => {
+  const { lang } = useIntl();
   const currentUser = getCurrentUser();
   const csrfToken = getCsrfToken();
 
@@ -26,7 +28,7 @@ export const Header = () => {
           </li>
           <li>
             <IframeModalButton
-              url="/documentation"
+              url={`/documentation?lang=${lang}`}
               dialogHeader="Documentation"
             >
               Documentation
@@ -44,9 +46,16 @@ export const Header = () => {
             </li>
           ) : null}
           {currentUser?.is_admin ? (
-            <li>
-              <a href="/manage-users">Admin Panel</a>
-            </li>
+            <>
+              <li>
+                <a href="/manage-users">Admin Panel</a>
+              </li>
+              <li>
+                <a href={`/admin/reference-data?lang=${lang}`}>
+                  <Text intlId="refdata_title" />
+                </a>
+              </li>
+            </>
           ) : null}
           {currentUser ? (
             <li>

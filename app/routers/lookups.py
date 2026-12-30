@@ -626,7 +626,10 @@ templates = Jinja2Templates(directory="templates/")
                         "decision_makers_quantity": "Number of decision makers",
                         "hh_size": "Household Size",
                         "people": "People",
-                        "hh_size_desc": "Default value sourced from UNDESA PD 2022",
+                        "hh_size_desc": (
+                            "Default value sourced from the United Nations "
+                            "Department of Economic and Social Affairs"
+                        ),
                         "sqkm": "km²",
                         "provider_commercial": "Commercial Operator",
                         "provider_type_desc": (

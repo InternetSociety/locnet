@@ -1,11 +1,13 @@
 {# Shared authentication and account layout. #}
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang|default('en') }}">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Community Network Builder{% endblock %}</title>
+    {% if not lang %}
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    {% endif %}
     <style>
       :root {
         --app-background: #eee;
@@ -109,7 +111,7 @@
     <div class="app-shell">
       <header class="app-header">
         <div class="app-title-row">
-          <a class="app-title" href="/">Community Network Builder</a>
+          <a class="app-title" href="/{% if lang %}?lang={{ lang }}{% endif %}">Community Network Builder</a>
           {% block header_tools %}{% endblock %}
         </div>
         {% if current_user %}
@@ -119,6 +121,7 @@
             {% endif %}
             {% if current_user.is_admin %}
               <a class="app-button" href="/manage-users">Admin Panel</a>
+              <a class="app-button" href="/admin/reference-data?lang={{ request.state.nav_lang }}">{{ request.state.nav_title }}</a>
               <a class="app-button" href="/admin/database/">Database Admin</a>
             {% endif %}
             <span class="app-user">{{ current_user.email }}</span>

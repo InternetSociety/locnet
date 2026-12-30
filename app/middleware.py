@@ -2,6 +2,8 @@ from starlette.datastructures import Headers
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.schemas.reference_data import Dataset
+
 MAX_REQUEST_BYTES = 1_000_000
 
 
@@ -11,6 +13,13 @@ class RequestSizeLimit:
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        # The upload endpoint authenticates before streaming under its own byte limit.
+        if scope["method"] == "POST" and any(
+            scope["path"] == f"/admin/reference-data/{d.name}/upload" for d in Dataset
+        ):
             await self.app(scope, receive, send)
             return
 

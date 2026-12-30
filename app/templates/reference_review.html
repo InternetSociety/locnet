@@ -1,0 +1,56 @@
+{% extends "reference_data.html" %}
+{% block content %}
+  <a href="/admin/reference-data?lang={{ lang }}">{{ text.refdata_title }}</a>
+  {% if error %}
+    <div class="alert alert-danger" role="alert">{{ text[error] }}</div>
+  {% else %}
+    <section>
+      <h1>{{ text.refdata_mapping_title if result.identifiers is defined else text.refdata_report_title }}</h1>
+      <p>{{ text['refdata_ds_' ~ source.name] }} · {{ pending.label }} · {{ pending.filename }}</p>
+      {% if result.identifiers is defined %}
+        <p>{{ text.refdata_mapping_intro }}</p>
+        <form method="post" action="{{ request.url.path }}/map?lang={{ lang }}">
+          {% for key in result.identifiers %}
+            <label>{{ key }}
+              <select name="place:{{ key }}" required>
+                <option value="">—</option>
+                <option value="-">{{ text.refdata_not_listed }}</option>
+                {% for country in result.countries %}
+                  <option value="{{ country.iso_3 }}">{{ country.name }}</option>
+                {% endfor %}
+              </select>
+            </label>
+          {% endfor %}
+          <button type="submit" class="app-button primary">{{ text.refdata_continue }}</button>
+        </form>
+      {% else %}
+        <dl>
+          <dt>{{ text.refdata_report_rows_read }}</dt><dd>{{ result.rows_read }}</dd>
+          <dt>{{ text.refdata_report_countries }}</dt><dd>{{ result.matched }}</dd>
+          <dt>{{ text.refdata_report_not_countries }}</dt><dd>{{ result.excluded }}</dd>
+        </dl>
+        {% for table, summary in result.tables.items() %}
+          <h2>{{ table }}</h2>
+          <dl>
+            <dt>{{ text.refdata_report_years }}</dt><dd>{{ years(summary.years) }}</dd>
+            <dt>{{ text.refdata_report_with_value }}</dt><dd>{{ summary.with_value }}</dd>
+            <dt>{{ text.refdata_report_without_value }}</dt><dd>{{ summary.without_value }}</dd>
+            <dt>{{ text.refdata_report_changed }}</dt><dd>{{ summary.changed }}</dd>
+          </dl>
+        {% endfor %}
+      {% endif %}
+    </section>
+  {% endif %}
+  {% if upload_id is defined or pending is defined %}
+    <div class="actions">
+      {% if result is defined and result.tables is defined %}
+        <form method="post" action="{{ request.url.path }}/confirm?lang={{ lang }}">
+          <button class="app-button primary" type="submit">{{ text.refdata_confirm }} {{ source.tables|join(', ') }}</button>
+        </form>
+      {% endif %}
+      <form method="post" action="{{ request.url.path }}/cancel?lang={{ lang }}">
+        <button class="app-button" type="submit">{{ text.refdata_cancel }}</button>
+      </form>
+    </div>
+  {% endif %}
+{% endblock %}

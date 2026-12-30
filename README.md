@@ -165,7 +165,26 @@ The entry point applies each pending migration once. A migration can change exis
 
 The file `app/data/app.db` is an immutable seed database. A rebuild does not copy a changed seed over an existing runtime database.
 
-Supply reference-data changes through an Alembic data migration or another explicit import process. Do not edit the production seed database.
+Sign in as an administrator and select **Reference Data**. Download the publisher file listed for the dataset.
+Upload the original file with its release label. For population by age, enter the data year.
+Match any unknown places, check the years and changes in the report, then confirm the named tables or cancel.
+Confirmation replaces the whole dataset, including edits in Database Admin. Doing Business replaces both power tables.
+Only confirmation saves mappings. A second upload for the same dataset discards the first. Uploads expire after 24 hours.
+Anyone can check the releases at [Data sources](/data-sources).
+
+Allow a 100 MB request body at the reverse proxy for `POST /admin/reference-data/{dataset}/upload`.
+The limit includes form fields and multipart overhead. Other requests retain the 1 MB limit.
+LocNet stops reading files that expand beyond 300 MB.
+
+Before the reference data migration, stop other database writers and make sure the runtime directory has space
+for a copy of the database. The migration creates `runtime/app.db.before-reference-data-imports` beside
+`runtime/app.db`. An unwritable backup stops the migration. Alembic cannot downgrade this change.
+
+To restore, stop the application and the database editor. Preserve the current database and any SQLite sidecar
+files together in a separate backup directory. Copy `runtime/app.db.before-reference-data-imports` back to
+`runtime/app.db` and start the application and editor from the earlier compatible version.
+Restoring loses changes made after the backup, including account changes. Starting the current version runs
+the migration again.
 
 ### Data-loss risks
 

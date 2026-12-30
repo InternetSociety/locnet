@@ -2,11 +2,12 @@ import { expect, signIn, test } from './fixtures';
 
 const editor = '/admin/database/';
 const tables = [
-  'backhaul', 'countries', 'country_bounds', 'damodaran_risk', 'defaults',
-  'imf_inf_2024', 'iso_639_3', 'midhaul', 'power', 'solar_cache', 'solarstats',
-  'technology', 'terrain', 'text', 'tower', 'un_hh_size', 'undesa_labour_share_gdp',
-  'unpop_2024', 'vegetation', 'wb_gdp_cap', 'wb_pop_growth', 'wb_power_install',
-  'wb_power_price',
+  'backhaul', 'countries', 'country_alias', 'country_bounds',
+  'damodaran_corp_tax', 'defaults', 'ilo_labour_share', 'imf_inf',
+  'iso_639_3', 'midhaul', 'power', 'solar_cache',
+  'solarstats', 'technology', 'terrain', 'text',
+  'tower', 'un_hh_size', 'unpop', 'vegetation',
+  'wb_gdp_cap', 'wb_pop_growth', 'wb_power_install', 'wb_power_price',
 ];
 
 test('an administrator can browse reference data through Database Admin', async ({ page }) => {
