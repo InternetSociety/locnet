@@ -96,7 +96,7 @@ playwright/
 * The SPA and Playwright packages must declare the supported Node.js engine and reject an incompatible engine.
 * A major-version upgrade requires an update to this standard and a passing backend, frontend, and Playwright test suite.
 
-The current approved patch versions are React and React DOM 19.2.8, TypeScript 5.9.3, Vite 8.1.5, and Playwright 1.61.1.
+The current approved patch versions are React and React DOM 19.2.8, TypeScript 5.9.3, Vite 8.4.6, and Playwright 1.61.1.
 
 ### Layer rules
 
