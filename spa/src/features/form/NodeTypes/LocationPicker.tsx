@@ -18,9 +18,10 @@ import {
   type ModelPath,
 } from '../FormProvider';
 import { Text } from '../Intl';
-import { useIntlIdOrText } from '../Intl.utils';
+import { useIntl, useIntlIdOrText } from '../Intl.utils';
 import type { NetworkElement } from './NetworkElements';
 import type { BoundsResponse } from '../../locnet/api-generated-client';
+import { PlaceSearch } from './PlaceSearch';
 import { useBoundsData } from './useBoundsData';
 import { canUseViewportAsMaxBounds } from './LocationPicker.utils';
 import { getMapStyleUrl, useMapControls } from './mapLibre';
@@ -114,6 +115,7 @@ export const RenderLocationPicker = ({
   defaultRadius = DEFAULT_RADIUS_KM,
 }: RenderLocationPickerProps) => {
   const { useFormAndModel } = useStaticFormTsContext();
+  const { lang } = useIntl();
   const attachControls = useMapControls();
   const boundsData = useBoundsData();
   const radiusLabel = useIntlIdOrText('radius', undefined) ?? 'Radius';
@@ -266,7 +268,7 @@ export const RenderLocationPicker = ({
       setLatitude(lat);
       setLongitude(lng);
       markerRef.current?.setLngLat([lng, lat]);
-      updateRadiusOverlay(lng, lat);
+      return updateRadiusOverlay(lng, lat);
     },
     [setLatitude, setLongitude, updateRadiusOverlay],
   );
@@ -466,6 +468,17 @@ export const RenderLocationPicker = ({
       <h3 className={styles.locationPickerHeading}>
         <Text intlId="location_picker" />
       </h3>
+      {boundsData && (
+        <PlaceSearch
+          key={`${boundsData.iso_3}-${lang}`}
+          iso3={boundsData.iso_3}
+          lang={lang}
+          onSelect={({ longitude, latitude }) => {
+            const circle = applyMarkerPosition(longitude, latitude);
+            if (circle) fitRadiusOverlay(circle, true);
+          }}
+        />
+      )}
       <div
         ref={mapContainerRef}
         className={styles.map}

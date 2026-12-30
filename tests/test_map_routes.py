@@ -8,6 +8,7 @@ from app.routers import lookups
 from app.services.users import UserService
 
 TILE = "/tiles/maps/hybrid-v4/style.json"
+SEARCH = "/place_search?q=Bali&iso_3=IDN&lang=en"
 SAME = {"Sec-Fetch-Site": "same-origin"}
 
 
@@ -28,7 +29,7 @@ def provider(client):
         yield calls
 
 
-@pytest.mark.parametrize("route", [TILE])
+@pytest.mark.parametrize("route", [TILE, SEARCH])
 @pytest.mark.parametrize(
     ("headers", "override", "expected"),
     [
@@ -58,7 +59,7 @@ async def test_map_origin(client, provider, monkeypatch, route, headers, overrid
     assert len(provider) == int(expected == 200)
 
 
-@pytest.mark.parametrize("route", [TILE])
+@pytest.mark.parametrize("route", [TILE, SEARCH])
 async def test_map_access(client, database_session, provider, route):
     service = UserService(UserRepository(database_session))
     user = await service.create_user("map@example.com", "test password")

@@ -53,3 +53,66 @@ test("the picker loads the style and logo and zooms by one level", async ({ page
   await expect(map.getByRole("button", { name: "Acercar" })).toBeVisible();
   await expect(map.getByRole("button", { name: "Alejar" })).toBeVisible();
 });
+
+test("a search moves the marker without submitting the model", async ({ page }) => {
+  const queries: URL[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/web/api/place_search") queries.push(url);
+  });
+  const map = await openPicker(page);
+  const input = page.getByRole("searchbox", { name: "Search for a place" });
+  const search = page.getByRole("button", { name: "Search", exact: true });
+  await expect(map).toBeVisible();
+  const form = page.locator("main form");
+  await form.evaluate((node) => {
+    node.addEventListener("submit", () => node.setAttribute("data-submitted", "yes"));
+  });
+  await input.fill(" B ");
+  await expect(search).toBeDisabled();
+  await input.press("Enter");
+  await input.fill("  Bali  ");
+  await expect(search).toBeEnabled();
+  expect(queries).toHaveLength(0);
+  await input.press("Enter");
+  const result = page.getByRole("button", { name: "Bali, Indonesia", exact: true });
+  await expect(result).toBeVisible();
+  await expect(page.getByRole("button", { name: "Bali Sea, Indonesia" })).toBeVisible();
+  expect(queries).toHaveLength(1);
+  expect(Object.fromEntries(queries[0].searchParams)).toEqual({
+    q: "Bali", iso_3: "IDN", lang: "en",
+  });
+  await result.click();
+  await expect(result).toHaveCount(0);
+  await expect(page.getByTestId("location-0-latitude")).toHaveValue("-8.409518");
+  await expect(page.getByTestId("location-0-longitude")).toHaveValue("115.188916");
+  await expect(page.getByTestId("location-0-radius")).toHaveValue("2");
+  await search.click();
+  await expect(result).toBeVisible();
+  expect(queries).toHaveLength(2);
+  await page.getByRole("combobox", { name: "Choose language" }).selectOption("es");
+  await expect(result).toHaveCount(0);
+  await page.getByRole("searchbox", { name: "Buscar un lugar" }).fill("Bali");
+  await page.getByRole("button", { name: "Buscar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Mar de Bali, Indonesia" })).toBeVisible();
+  expect(queries[2].searchParams.get("lang")).toBe("es");
+  await expect(form).not.toHaveAttribute("data-submitted", "yes");
+});
+
+test("a place outside the country is clamped without applying a pending radius", async ({ page }) => {
+  const bounds = page.waitForResponse("**/web/api/bounds/IDN");
+  await openPicker(page);
+  const { bbox_north, bbox_west } = await (await bounds).json();
+  await page.route("**/web/api/place_search?*", (route) => route.fulfill({
+    json: { results: [{ name: "Edge", latitude: 80, longitude: -40 }] },
+  }));
+  const radius = page.getByTestId("location-0-radius");
+  await radius.fill("5");
+  const input = page.getByRole("searchbox");
+  await input.fill("Edge");
+  await input.press("Enter");
+  await page.getByRole("button", { name: "Edge", exact: true }).click();
+  await expect(page.getByTestId("location-0-latitude")).toHaveValue(String(bbox_north));
+  await expect(page.getByTestId("location-0-longitude")).toHaveValue(String(bbox_west));
+  await expect(radius).toHaveValue("5");
+});

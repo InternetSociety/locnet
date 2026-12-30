@@ -1,8 +1,9 @@
 import logging
+from typing import Annotated
 from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
@@ -14,6 +15,7 @@ from app.config import (
     MAPTILER_API_KEY,
 )
 from app.dependencies import DataRepositoryDependency
+from app.schemas.maps import PlaceSearchQuery, PlaceSearchResponse
 from app.schemas.modeling import (
     BoundsResponse,
     CharacteristicsRequest,
@@ -21,7 +23,7 @@ from app.schemas.modeling import (
     SiteTextResponse,
 )
 from app.security import public_origin, require_map_origin
-from app.services.maps import is_allowed_tile_path, tile_content
+from app.services.maps import is_allowed_tile_path, search_places, tile_content
 from app.services.reference_data import (
     calculate_characteristics,
     get_bounds,
@@ -943,3 +945,14 @@ async def proxy_tiles(path: str, request: Request):
         media_type=content_type,
         headers=response_headers,
     )
+
+
+@router.get(
+    "/api/place_search",
+    dependencies=[Depends(require_map_origin)],
+    include_in_schema=False,
+)
+async def place_search(
+    query: Annotated[PlaceSearchQuery, Query()], repository: DataRepositoryDependency
+) -> PlaceSearchResponse:
+    return await search_places(repository, query)

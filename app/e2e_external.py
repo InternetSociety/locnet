@@ -60,3 +60,21 @@ async def map_logo():
         '<text x="2" y="18">MapTiler</text></svg>',
         media_type="image/svg+xml",
     )
+
+
+@app.get("/geocoding/{query}.json")
+async def geocoding(query: str):
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "place_name": "Bali, Indonesia",
+                "center": [115.188916, -8.409518],
+            },
+            {
+                "place_name": "Bali Sea, Indonesia",
+                "place_name_es": "Mar de Bali, Indonesia",
+                "center": [115.25, -7.5],
+            },
+        ],
+    }
