@@ -1,52 +1,52 @@
 import logging
 import math
 from copy import deepcopy
-import numpy_financial as npf
+from math import ceil, pi
+
 import numpy as np
+import numpy_financial as npf
 import pandas as pd
 from fastapi import HTTPException
+
 from app.repositories import DataRepository
-from app.services.reference_data import (
-    get_tech_data,
-    get_backhaul,
-    get_midhaul,
-    demand_curve,
-    build_keyed_row,
-    get_country_ids,
-)
+from app.schemas.modeling import BuilderInput, ModelerOutput, PowerModelInput
 from app.services.business_case import (
-    get_pl_lab_cos_by_year,
-    get_pl_oth_sys_op_cos_by_year,
-    get_pl_bh_pow_op_cos_by_year,
-    get_pl_spec_fee_by_year,
-    get_pl_maint_cos_by_year,
-    get_pl_tot_op_cos_by_year,
-    get_pl_op_prof_by_year,
-    get_pl_dep_by_year,
-    get_pl_ebit_by_year,
-    get_pl_int_by_year,
-    get_pl_ebt_by_year,
-    get_pl_tax_by_year,
-    get_pl_prof_by_year,
-    get_pl_sub_by_year,
-    get_pl_cli_rev_by_year,
-    get_pl_tot_rev_by_year,
+    build_inv_row,
     get_cf_cash_in_by_year,
     get_cf_cash_out_by_year,
-    get_cf_net_by_year,
     get_cf_cum_by_year,
-    build_inv_row,
+    get_cf_net_by_year,
+    get_pl_bh_pow_op_cos_by_year,
+    get_pl_cli_rev_by_year,
+    get_pl_dep_by_year,
+    get_pl_ebit_by_year,
+    get_pl_ebt_by_year,
+    get_pl_int_by_year,
+    get_pl_lab_cos_by_year,
+    get_pl_maint_cos_by_year,
+    get_pl_op_prof_by_year,
+    get_pl_oth_sys_op_cos_by_year,
+    get_pl_prof_by_year,
+    get_pl_spec_fee_by_year,
+    get_pl_sub_by_year,
+    get_pl_tax_by_year,
+    get_pl_tot_op_cos_by_year,
+    get_pl_tot_rev_by_year,
 )
-from app.services.power import assign_users, apply_cpe_costs, power_model
-from app.services.display import get_net_summary_table, get_dc_points, get_dcba_table
-from app.schemas.modeling import BuilderInput, ModelerOutput, PowerModelInput
+from app.services.display import get_dc_points, get_dcba_table, get_net_summary_table
 from app.services.geospatial import (
     CoverageService,
     GeospatialClient,
     calculate_coverage_population,
 )
-from math import pi, ceil
-
+from app.services.power import apply_cpe_costs, assign_users, power_model
+from app.services.reference_data import (
+    build_keyed_row,
+    get_backhaul,
+    get_country_ids,
+    get_midhaul,
+    get_tech_data,
+)
 
 NETWORK_BOM_ROW_COLUMNS = [
     "location_name",
@@ -1175,7 +1175,7 @@ async def modeler(
     cba_nu_sub = cba_nu_sp + cba_nu_bus + cba_nu_hha + cba_nu_hhb  # Demand Modelling C18
     cba_nu_oo = cba_nu_sub
     # endregion
-    logging.info(f"CBA NU Complete")
+    logging.info("CBA NU Complete")
 
     # Total GB per month for the CBA Model gbm (Demand Modelling D14-D18)
     # region CBA GBM
@@ -2007,7 +2007,7 @@ async def modeler(
     cba_dem_hh = round(cba_dem_hha + cba_dem_hhb)
     cba_dem_sub = round(cba_dem_sp + cba_dem_bus + cba_dem_hha + cba_dem_hhb)
     cba_dem_paf = round(paf_noncon_users)
-    cba_dem_oo = round((cba_dem_sub + cba_dem_paf))
+    cba_dem_oo = round(cba_dem_sub + cba_dem_paf)
     # endregion
     # logging.info(f'CBA Demand Complete')
 

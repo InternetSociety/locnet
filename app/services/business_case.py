@@ -1,7 +1,7 @@
 """Business-plan and cash-flow calculations."""
 
-import logging
 import math
+
 import numpy_financial as npf
 
 
