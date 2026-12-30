@@ -2,6 +2,7 @@ import logging
 import math
 from copy import deepcopy
 from math import ceil, pi
+from typing import TypedDict
 
 import numpy as np
 import numpy_financial as npf
@@ -58,6 +59,11 @@ NETWORK_BOM_ROW_COLUMNS = [
     "cpe_cost",
     "network_capex",
 ]
+
+
+class _LocationPopulationEstimate(TypedDict):
+    population: float
+    households: int | None
 
 
 def calculate_access_users_supported(
@@ -199,11 +205,11 @@ async def modeler(
     power_rows = []
     coverage_maps = []
     tower_costs = []
-    location_population_estimates = []
+    location_population_estimates: list[_LocationPopulationEstimate] = []
     tech_use = []  # A list that will store all technology types in use
     paf_seats = 0
     paf_seat_cost = 0
-    user_final_year_peak_mbps = (
+    user_final_year_peak_mbps: float = (
         False  # The peak hour data rate per user in the final year of network operation
     )
 
@@ -271,8 +277,8 @@ async def modeler(
     power_hybrid_hours = input_data.power_hybrid_hours
     power_intermittent_hours = input_data.power_intermittent_hours
     power_reliable_hours = input_data.power_reliable_hours
-    power_capex = 0  # Power CapEx will be added to for each location
-    power_opex = 0  # Power OpEx will be added to for each location
+    power_capex: float = 0  # Power CapEx will be added to for each location
+    power_opex: float = 0  # Power OpEx will be added to for each location
 
     # Process each location received
     for location in input_data.locations:
@@ -299,9 +305,11 @@ async def modeler(
         # On a per-lcation basis, find the power type
 
         for nt, sectors in zip(location.network_type, location.sectors, strict=False):
-            access_capex = sector_power_use = users_sector = downlink_mbps = sector_mbps = (
-                cost_per_sector
-            ) = sector_coverage = 0
+            access_capex = sector_power_use = 0
+            users_sector: float = 0
+            downlink_mbps: float = 0
+            sector_mbps = cost_per_sector = 0
+            sector_coverage: float = 0
             logging.info(f"Processing technology {nt}")
             tech = next((item for item in tech_data if item["network_type"] == nt), None)
 
@@ -343,7 +351,7 @@ async def modeler(
 
             # Calculate the number of end users supported per UE
             if tech["technology"] in ["Mobile", "PAF"]:
-                users_per_ue = 1
+                users_per_ue: float = 1
             # GPON and FWA connections are assumed to be used by all household members
             else:
                 users_per_ue = hh_size
@@ -964,25 +972,35 @@ async def modeler(
     # Imports from the User Interface
     # Calculate CapEx Subsidy as a percentage of total build cost
     capex_cash_subsidy = input_data.capex_subsidy
+    assert capex_cash_subsidy is not None
     capsub = min(capex_cash_subsidy / system_capex, 1.0)  # User Interface C20
     logging.info(f"CapEx Cash Subsidy: {capex_cash_subsidy}")
     logging.info(f"System CapEx: {system_capex}")
     logging.info(f"capsub percent: {capsub}")
+    assert input_data.opex_subsidy is not None
     opsub = input_data.opex_subsidy / 100
+    assert input_data.maintenance_opex is not None
     maint_opex = input_data.maintenance_opex / 100  # User Interface C27
     opex_ftes_fixed = input_data.staff_opex_fixed  # User Interface C31
     opex_ftes_variable = input_data.staff_opex_variable  # User Interface C31
+    assert input_data.other_opex is not None
     opex_other = input_data.other_opex / 100  # User Interface C33
     debt_amount = max(system_capex - capex_cash_subsidy, 0)
     debt_prop = debt_amount / system_capex if system_capex > 0 else 0
+    assert input_data.finance_cost is not None
     fin_cos = input_data.finance_cost / 100  # Interest Rate or Finance Cost User Interface C34
+    assert input_data.corp_tax is not None
     tax_rate = input_data.corp_tax / 100  # Corporate tax rate User Interface C36
+    assert input_data.oc_margin is not None
     oc_margin = input_data.oc_margin / 100  # Margin on Operating Cost User Interface C37
     hh_income_week = input_data.hh_income_week
     spectrum_fee = input_data.spectrum_licence_fee
+    assert input_data.ue_subsidy is not None
     ue_subsidy = input_data.ue_subsidy / 100
     ue_cost = input_data.ue_cost
+    assert input_data.existing_ue_above_med is not None
     ue_exist_hha = input_data.existing_ue_above_med / 100
+    assert input_data.existing_ue_below_med is not None
     ue_exist_hhb = input_data.existing_ue_below_med / 100
     # endregion
 
@@ -1090,6 +1108,7 @@ async def modeler(
     if supported_sp_users == 0:
         supported_service_providers = 0
     else:
+        assert sp_users_avg is not None
         supported_service_providers = math.floor(supported_sp_users / sp_users_avg)
     sp_users = supported_sp_users
     logging.info(f"Adjusted Supported Service Providers is {supported_service_providers}")
@@ -1134,6 +1153,7 @@ async def modeler(
     if supported_bus_users == 0:
         supported_businesses = 0
     else:
+        assert bus_users_avg is not None
         supported_businesses = math.floor(supported_bus_users / bus_users_avg)
 
     # logging.info(f"Adjusted businesses decision makers is {supported_businesses}")
@@ -1290,7 +1310,7 @@ async def modeler(
     # SP MOEC (F14)
     # logging.info(f"service_providers: {service_providers}")
     if service_providers == 0:
-        cba_moec_sp = 0
+        cba_moec_sp: float = 0
         # logging.info("No SPs: cba_moec_sp = 0")
     else:
         cba_moec_sp = cba_moec_oo * 2
@@ -1299,7 +1319,7 @@ async def modeler(
     # Business MOEC (F15)
     # logging.info(f"businesses: {businesses}")
     if businesses == 0:
-        cba_moec_bus = 0
+        cba_moec_bus: float = 0
         # logging.info("No businesses: cba_moec_bus = 0")
     else:
         cba_moec_bus = cba_moec_oo * 1.5
@@ -1307,7 +1327,7 @@ async def modeler(
 
     # HHA MOEC (F16)
     if hha == 0:
-        cba_moec_hha = 0
+        cba_moec_hha: float = 0
         # logging.info("No HHA: cba_moec_hha = 0")
     else:
         # logging.info(f"cba_moec_oo: {cba_moec_oo}, ndm: {ndm}")
@@ -1330,6 +1350,7 @@ async def modeler(
 
     # Blended MOEC (F18)
     # logging.info(f"ndm: {ndm}")
+    cba_moec_sub: float
     if ndm == 0:
         cba_moec_sub = 0
         # logging.info("No DMs: cba_moec_sub = 0")
@@ -1371,13 +1392,15 @@ async def modeler(
     # logging.info(f"dc_parameter_a: {dc_parameter_a}")
     # logging.info(f"dc_parameter_b: {dc_parameter_b}")
 
+    cba_pen_hha: float
+    cba_pen_bus: float
     if paf_only:
         cba_pen_hha = 0
         cba_pen_bus = 0
         # logging.info("PAF only connectivity: setting cba_pen_hha and cba_bus_hha = 0")
     else:
         if paf_seats == 0:
-            crowding_factor = 1
+            crowding_factor: float = 1
         else:
             crowding_factor = max(math.exp(-0.004 * paf_seats), 0.7)
 
@@ -1422,6 +1445,7 @@ async def modeler(
     # logging.info(f"cba_moec_hhb: {cba_moec_hhb}")
     # logging.info(f"dc_parameter_a: {dc_parameter_a}")
     # logging.info(f"dc_parameter_b: {dc_parameter_b}")
+    cba_pen_hhb: float
     if paf_only:
         cba_pen_hhb = 0
     else:
@@ -1445,6 +1469,7 @@ async def modeler(
     # Penetration Subtotal cba_pen_sub (Demand Modelling I18)
     # Blended adoption rate across all decision maker groups with weightings
 
+    cba_pen_sub: float
     if paf_only:
         cba_pen_sub = 0
     else:
@@ -1491,14 +1516,14 @@ async def modeler(
         "Barry Burgan\n    "
     )
     if service_providers == 0:
-        cba_mcec_sp = 0
+        cba_mcec_sp: float = 0
     else:
         cba_mcec_sp = cba_mcec_oo * 2
 
     # Business MCEC cba_mcec_bus (Demand Modelling E15)
 
     if businesses == 0:
-        cba_mcec_bus = 0
+        cba_mcec_bus: float = 0
     else:
         cba_mcec_bus = cba_mcec_oo * 1.5
 
@@ -1523,6 +1548,7 @@ async def modeler(
 
     # Sub-total MCEC cba_mcec_sub (Demand Modelling E18)
 
+    cba_mcec_sub: float
     if ndm == 0:
         cba_mcec_sub = 0
     else:
@@ -1595,6 +1621,7 @@ async def modeler(
     logging.info(f"Actual users of the PAF {paf_noncon_users}")
 
     # PAF Annual Revenue (B46)
+    assert paf_usd_hour is not None
     paf_revenue = paf_hours_month_seat * paf_seats * paf_usd_hour * 12
     # PAF Margin compared to Internet Provider (B47)
     paf_margin = 0.5
@@ -1632,6 +1659,7 @@ async def modeler(
     if cba_ndm_sp == 0:
         cba_omsdm_sp = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_sp * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_sp = (monthly_payment / cba_ndm_sp) * (1 - ue_subsidy)
@@ -1648,6 +1676,7 @@ async def modeler(
     if cba_ndm_bus == 0:
         cba_omsdm_bus = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_bus * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_bus = (monthly_payment / cba_ndm_bus) * (1 - ue_subsidy)
@@ -1663,6 +1692,7 @@ async def modeler(
     if hha == 0:
         cba_omsdm_hha = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_hha * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_hha = (monthly_payment / hha) * (1 - ue_exist_hha) * (1 - ue_subsidy)
@@ -1683,6 +1713,7 @@ async def modeler(
     if hhb == 0:
         cba_omsdm_hhb = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_hhb * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_hhb = (monthly_payment / hhb) * (1 - ue_exist_hhb) * (1 - ue_subsidy)
@@ -1697,7 +1728,7 @@ async def modeler(
     # cba_omsdm_sub (Demand Modelling G18)
     # Weighted average of monthly mobile device costs across all decision maker groups
     if cba_ndm_sp == 0:
-        cba_omsdm_sub = 0
+        cba_omsdm_sub: float = 0
     else:
         total_weighted_cost = (
             cba_omsdm_sp * cba_ndm_sp
@@ -1737,6 +1768,12 @@ async def modeler(
     # logging.info(f'T28: {cvac_hha_income_part}')
     # logging.info(f'T29: {cvac_hhb_income_part}')
 
+    cvac_hha_area: float
+    cvac_hhb_area: float
+    cvac_hha_cost: float
+    cvac_hhb_cost: float
+    cvac_hha_ratio: float
+    cvac_hhb_ratio: float
     if paf_only:
         cvac_hha_area = 0  # U28
         cvac_hhb_area = 0  # U29
@@ -1927,6 +1964,7 @@ async def modeler(
     if cba_ndm_sp == 0:
         cba_omsdm_sp = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_sp * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_sp = (monthly_payment / cba_ndm_sp) * (1 - ue_subsidy)
@@ -1937,6 +1975,7 @@ async def modeler(
     if cba_ndm_bus == 0:
         cba_omsdm_bus = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_bus * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_bus = (monthly_payment / cba_ndm_bus) * (1 - ue_subsidy)
@@ -1945,6 +1984,7 @@ async def modeler(
     if hha == 0:
         cba_omsdm_hha = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_hha * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_hha = (monthly_payment / hha) * (1 - ue_exist_hha) * (1 - ue_subsidy)
@@ -1954,6 +1994,7 @@ async def modeler(
     if hhb == 0:
         cba_omsdm_hhb = 0
     else:
+        assert ue_cost is not None
         total_ue_cost = cba_nu_hhb * ue_cost
         monthly_payment = npf.pmt(wacc / 12, system_life * 12, -total_ue_cost)
         cba_omsdm_hhb = (monthly_payment / hhb) * (1 - ue_exist_hhb) * (1 - ue_subsidy)
@@ -2034,6 +2075,7 @@ async def modeler(
         cba_dgbm_hhb = 0
 
     cba_dgbm_sub = cba_gbm_sub * cba_pen_sub
+    assert paf_gb_hour is not None
     cba_dgbm_paf = min(
         (
             paf_deterred_users * paf_deterred_use * paf_gb_hour
@@ -2108,6 +2150,10 @@ async def modeler(
 
     # Consumer Surplus Ratio (Demand Modelling M14-M20)
     # region CBA SUR RATIO
+    cba_sur_ratio_sp: float
+    cba_sur_ratio_bus: float
+    cba_sur_ratio_hha: float
+    cba_sur_ratio_hhb: float
     if paf_only:
         cba_sur_ratio_sp = 0
         cba_sur_ratio_bus = 0
@@ -2627,6 +2673,7 @@ async def modeler(
     pl_ebt_avg = pl_ebt_avg * 1_000_000
     pl_op_profit_avg = pl_op_profit_avg * 1_000_000
     soc_ben_avg = pl_cli_rev_avg * (cba_tacb_oo / cba_aup_oo)
+    users_supported_prop: float
     if solution_supported_users >= total_potential_users_all_types:
         users_supported_prop = 1
     else:

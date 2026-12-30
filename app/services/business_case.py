@@ -151,7 +151,7 @@ def get_pl_maint_cos_by_year(
         years_elapsed = year - 1
 
         if years_elapsed > system_life:
-            pl_maint_cos = 0
+            pl_maint_cos: float = 0
             # logging.info(f"Year {year}: Beyond system life, pl_maint_cos_y{year} = 0")
         else:
             inflation_multiplier = math.pow(1 + inf, years_elapsed)
@@ -213,7 +213,7 @@ def get_pl_dep_by_year(system_life: int, total_system_cost: float) -> dict:
 
     for year in range(1, 11):
         if (year - 3) > system_life:
-            dep = 0
+            dep: float = 0
             # logging.info(f"Year {year}: Beyond system life, pl_dep_y{year} = 0")
         else:
             dep = annual_dep
@@ -250,7 +250,7 @@ def get_pl_int_by_year(system_life: int, cons_spd: float, debt_prop: float, fin_
 
     for year in range(1, 11):
         if (year - 3) > system_life:
-            pl_int = 0
+            pl_int: float = 0
             # logging.info(f"Year {year}: Beyond system life, pl_int_y{year} = 0")
         else:
             pl_int = base_interest_payment
@@ -458,7 +458,7 @@ def get_cf_net_by_year(cf_cash_in_by_year: dict, cf_cash_out_by_year: dict) -> d
 
 
 def get_cf_cum_by_year(cf_net_by_year: dict, cons_spd: float) -> dict:
-    cf_cum_by_year = {}
+    cf_cum_by_year: dict[str, float] = {}
     cf_net_y0 = -1 * cons_spd
     # logging.info(f"cf_net_out_y0 = {cf_net_y0}")
 
