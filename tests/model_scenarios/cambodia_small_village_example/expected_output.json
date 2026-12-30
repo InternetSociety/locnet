@@ -1,0 +1,1313 @@
+{
+  "access_cost": 16950,
+  "area_covered": 0.28,
+  "area_sqkm": 0.2827433388230814,
+  "backhaul_available": 1000,
+  "backhaul_cost": 34408,
+  "backhaul_capex": 200,
+  "backhaul_opex": 34208,
+  "backhaul_annual_opex": [
+    2694,
+    2793,
+    2891,
+    2989,
+    3136,
+    3333,
+    3578,
+    3872,
+    4216,
+    4707
+  ],
+  "backhaul_required": 192,
+  "battery_age_derating": 0.5,
+  "battery_cost_watt_hour": 0.3,
+  "battery_dod": 80.0,
+  "charger_inverter_base": 50.0,
+  "charger_inverter_variable": 0.35,
+  "connectivity_cost": null,
+  "labour_cost": 2.0,
+  "lang": "en",
+  "country_name": "Cambodia",
+  "lowest_power_system_type": null,
+  "mains_power_cost_kwh": 0.65,
+  "mains_power_installation_cost": 13783.0,
+  "midhaul_available": 0,
+  "midhaul_cost": 0,
+  "off_grid_system_cost": null,
+  "population_covered": 409,
+  "power_capex": 13901,
+  "power_intermittent_hours": 24,
+  "power_hybrid_hours": 12,
+  "power_reliable_hours": 4,
+  "power_opex": 2847.0,
+  "power_required": 50,
+  "solar_cost_watt": 0.6,
+  "solar_derating": 0.5,
+  "solar_efficiency": 21,
+  "system_capex": 31051,
+  "system_life": 10,
+  "total_potential_users": 425.0,
+  "total_system_cost": 68106,
+  "tower_cost": null,
+  "towers_cost": 1000,
+  "traffic_growth": 25.0,
+  "users_per_household": 4.6,
+  "users_supported": 409,
+  "year_1_traffic": 10,
+  "detailed_results": [
+    {
+      "location_name": "Location 1",
+      "network_type": "ISM FWA 5.8 GHz",
+      "capex_per_sector": 1200,
+      "sectors": 3,
+      "network_capex": 3600,
+      "vegetation_loss": 0.1792616094606288,
+      "vegetation_factor": 0.16296509950966254,
+      "spectrum_mhz": 40,
+      "ue_per_sector": 64,
+      "users_per_ue": 4.6,
+      "cell_radius": 0.3,
+      "coverage_area": 0.28,
+      "population_covered": 409,
+      "efficiency_bits_hz": 4,
+      "downlink_mbps": 480,
+      "user_mir": 20.0,
+      "user_cir": 1.17,
+      "user_contention": 17.0,
+      "user_final_year_peak_mbps": 0.47,
+      "users_supported": 409,
+      "cpe_cost": 150,
+      "access_capex": 16950.0,
+      "cost_per_sector": 11339.652173913044,
+      "cost_per_passing": 83,
+      "watts": 30,
+      "sector_power_use": 5694.0,
+      "user_monthly_traffic": 75,
+      "assigned_users": 409,
+      "assigned_ue": 89
+    }
+  ],
+  "demand_curve_points": [
+    {
+      "x": 2.683036158432477e-05,
+      "y": 0.2
+    },
+    {
+      "x": 0.00017894288993702454,
+      "y": 0.17
+    },
+    {
+      "x": 0.0008978198026158862,
+      "y": 0.14450000000000002
+    },
+    {
+      "x": 0.0035366550551714352,
+      "y": 0.12282500000000002
+    },
+    {
+      "x": 0.011341896975328204,
+      "y": 0.10440125000000001
+    },
+    {
+      "x": 0.030539698382495716,
+      "y": 0.08874106250000001
+    },
+    {
+      "x": 0.07087889401008404,
+      "y": 0.075429903125
+    },
+    {
+      "x": 0.1449844056697181,
+      "y": 0.06411541765625
+    },
+    {
+      "x": 0.26638207584153445,
+      "y": 0.054498105007812506
+    },
+    {
+      "x": 0.4467464902925462,
+      "y": 0.04632338925664063
+    },
+    {
+      "x": 0.693320237519601,
+      "y": 0.039374880868144536
+    },
+    {
+      "x": 0.95,
+      "y": 0.03346864873792286
+    }
+  ],
+  "dcba_table_rows": [
+    {
+      "label": "Service providers",
+      "cba_ndm": 0,
+      "cba_nu": 0,
+      "cba_gbm": 0.0,
+      "cba_mcec": 0,
+      "cba_moec": 0,
+      "cba_omsdm": 0,
+      "cba_tsec": 0,
+      "cba_pen": 1,
+      "cba_dem": 0,
+      "cba_dgbm": 0,
+      "cba_aup": 0,
+      "cba_sur_ratio": 2.1958734716204997,
+      "cba_sur": 0.0,
+      "cba_soc": 2,
+      "cba_tacb": 0.0
+    },
+    {
+      "label": "Corporate/business",
+      "cba_ndm": 0,
+      "cba_nu": 0,
+      "cba_gbm": 0.0,
+      "cba_mcec": 0,
+      "cba_moec": 0,
+      "cba_omsdm": 0,
+      "cba_tsec": 0,
+      "cba_pen": 0.95,
+      "cba_dem": 0,
+      "cba_dgbm": 0,
+      "cba_aup": 0,
+      "cba_sur_ratio": 1.463915647747,
+      "cba_sur": 0.0,
+      "cba_soc": 2,
+      "cba_tacb": 0.0
+    },
+    {
+      "label": "Households (above median income)",
+      "cba_ndm": 44,
+      "cba_nu": 202.39999999999998,
+      "cba_gbm": 3953.1249999999995,
+      "cba_mcec": 2.3108246148926663,
+      "cba_moec": 17.255952388873897,
+      "cba_omsdm": 2.553471544657977,
+      "cba_tsec": 22.12024854842454,
+      "cba_pen": 0.95,
+      "cba_dem": 192,
+      "cba_dgbm": 3755.4687499999995,
+      "cba_aup": 9814.695345089309,
+      "cba_sur_ratio": 1.463915647747,
+      "cba_sur": 14412.7428969495,
+      "cba_soc": 1,
+      "cba_tacb": 28825.485793899
+    },
+    {
+      "label": "Households (below median income)",
+      "cba_ndm": 44,
+      "cba_nu": 202.39999999999998,
+      "cba_gbm": 3953.1249999999995,
+      "cba_mcec": 2.3108246148926663,
+      "cba_moec": 17.255952388873897,
+      "cba_omsdm": 3.5748601625211673,
+      "cba_tsec": 23.14163716628773,
+      "cba_pen": 0.2836187565614533,
+      "cba_dem": 57,
+      "cba_dgbm": 1121.180397031995,
+      "cba_aup": 2930.1386208460144,
+      "cba_sur_ratio": 0.9659806877697994,
+      "cba_sur": 2871.896270767361,
+      "cba_soc": 1,
+      "cba_tacb": 5743.792541534722
+    },
+    {
+      "label": "Sub total",
+      "cba_ndm": 88,
+      "cba_nu": 404.79999999999995,
+      "cba_gbm": 7906.249999999999,
+      "cba_mcec": 2.3108246148926663,
+      "cba_moec": 17.255952388873897,
+      "cba_omsdm": 0,
+      "cba_tsec": 19.566777003766564,
+      "cba_pen": 0.6168093782807266,
+      "cba_dem": 249,
+      "cba_dgbm": 4876.649147031994,
+      "cba_aup": 12744.833965935322,
+      "cba_sur_ratio": null,
+      "cba_sur": 17284.63916771686,
+      "cba_soc": null,
+      "cba_tacb": 34569.27833543372
+    },
+    {
+      "label": "Public access facilities",
+      "cba_ndm": null,
+      "cba_nu": null,
+      "cba_gbm": null,
+      "cba_mcec": 0,
+      "cba_moec": 0,
+      "cba_omsdm": -0.0,
+      "cba_tsec": 0.0,
+      "cba_pen": null,
+      "cba_dem": 0,
+      "cba_dgbm": 0.0,
+      "cba_aup": 0.0,
+      "cba_sur_ratio": 0,
+      "cba_sur": 0,
+      "cba_soc": 0.5,
+      "cba_tacb": 0.0
+    },
+    {
+      "label": "Overall",
+      "cba_ndm": 88,
+      "cba_nu": 404.79999999999995,
+      "cba_gbm": null,
+      "cba_mcec": 2.3108246148926663,
+      "cba_moec": 17.255952388873897,
+      "cba_omsdm": null,
+      "cba_tsec": null,
+      "cba_pen": null,
+      "cba_dem": 249,
+      "cba_dgbm": 4876.649147031994,
+      "cba_aup": 12744.833965935322,
+      "cba_sur_ratio": 1.3494364430121004,
+      "cba_sur": 17284.63916771686,
+      "cba_soc": null,
+      "cba_tacb": 34569.27833543372
+    }
+  ],
+  "dcba_table_columns": [
+    {
+      "title": "Segment",
+      "data": "label"
+    },
+    {
+      "title": "Number of decision makers",
+      "data": "cba_ndm"
+    },
+    {
+      "title": "Number of users",
+      "data": "cba_nu"
+    },
+    {
+      "title": "GB per month demand (100% takeup)",
+      "data": "cba_gbm"
+    },
+    {
+      "title": "Monthly capex economic cost (including power and after subsidy) per decision maker",
+      "data": "cba_mcec"
+    },
+    {
+      "title": "Monthly Opex economic cost (after subsidy) per decision maker",
+      "data": "cba_moec"
+    },
+    {
+      "title": "Other monthly spend per decision maker (after subsidy)",
+      "data": "cba_omsdm"
+    },
+    {
+      "title": "Total system economic cost per month per decision maker (after subsidy)",
+      "data": "cba_tsec"
+    },
+    {
+      "title": "Penetration rate",
+      "data": "cba_pen"
+    },
+    {
+      "title": "Number of actual users",
+      "data": "cba_dem"
+    },
+    {
+      "title": "GB per month demand (actual)",
+      "data": "cba_dgbm"
+    },
+    {
+      "title": "Annual user payments to network provider",
+      "data": "cba_aup"
+    },
+    {
+      "title": "Consumer Surplus ratio",
+      "data": "cba_sur_ratio"
+    },
+    {
+      "title": "Consumer Surplus",
+      "data": "cba_sur"
+    },
+    {
+      "title": "Social to Private Benefit ratio",
+      "data": "cba_soc"
+    },
+    {
+      "title": "Total Annual Community Benefit",
+      "data": "cba_tacb"
+    }
+  ],
+  "pl_table_rows": [
+    {
+      "label": "Client Revenues",
+      "y1": 0.009165777810856035,
+      "y2": 0.011232169054882297,
+      "y3": 0.012744833965935322,
+      "y4": 0.013015091993633168,
+      "y5": 0.013291080923885756,
+      "y6": 0.013572922282201028,
+      "y7": 0.013860740171071785,
+      "y8": 0.014154661324621412,
+      "y9": 0.014454815164408403,
+      "y10": 0.014761333856414231
+    },
+    {
+      "label": "Subsidies",
+      "y1": 0.01,
+      "y2": 0.0,
+      "y3": 0.0,
+      "y4": 0.0,
+      "y5": 0.0,
+      "y6": 0.0,
+      "y7": 0.0,
+      "y8": 0.0,
+      "y9": 0.0,
+      "y10": 0.0
+    },
+    {
+      "label": "Total Revenues",
+      "y1": 0.019165777810856037,
+      "y2": 0.011232169054882297,
+      "y3": 0.012744833965935322,
+      "y4": 0.013015091993633168,
+      "y5": 0.013291080923885756,
+      "y6": 0.013572922282201028,
+      "y7": 0.013860740171071785,
+      "y8": 0.014154661324621412,
+      "y9": 0.014454815164408403,
+      "y10": 0.014761333856414231
+    },
+    {
+      "label": "Labour Costs",
+      "y1": 0.007443801489056739,
+      "y2": 0.008028197966671289,
+      "y3": 0.008467248277127247,
+      "y4": 0.008579774501425916,
+      "y5": 0.00869414398111241,
+      "y6": 0.008810391405504851,
+      "y7": 0.008928552163899308,
+      "y8": 0.009048662360124485,
+      "y9": 0.009170758827402765,
+      "y10": 0.009294879143524025
+    },
+    {
+      "label": "Other System OpEx",
+      "y1": 0.0005582851116792554,
+      "y2": 0.0006021148475003467,
+      "y3": 0.0006350436207845435,
+      "y4": 0.0006434830876069438,
+      "y5": 0.0006520607985834307,
+      "y6": 0.0006607793554128638,
+      "y7": 0.0006696414122924481,
+      "y8": 0.0006786496770093363,
+      "y9": 0.0006878069120552074,
+      "y10": 0.0006971159357643019
+    },
+    {
+      "label": "Backhaul & Power OpEx",
+      "y1": 0.0037055,
+      "y2": 0.00373551455,
+      "y3": 0.0037657722178550002,
+      "y4": 0.0037962749728196253,
+      "y5": 0.0038270248000994646,
+      "y6": 0.0038580237009802703,
+      "y7": 0.0038892736929582103,
+      "y8": 0.003920776809871172,
+      "y9": 0.003952535102031128,
+      "y10": 0.00398455063635758
+    },
+    {
+      "label": "Spectrum Fees",
+      "y1": -0.0,
+      "y2": -0.0,
+      "y3": -0.0,
+      "y4": -0.0,
+      "y5": -0.0,
+      "y6": -0.0,
+      "y7": -0.0,
+      "y8": -0.0,
+      "y9": -0.0,
+      "y10": -0.0
+    },
+    {
+      "label": "Maintenance Costs",
+      "y1": 0.0006210194,
+      "y2": 0.00062604965714,
+      "y3": 0.0006311206593628341,
+      "y4": 0.000636232736703673,
+      "y5": 0.0006413862218709727,
+      "y6": 0.0006465814502681276,
+      "y7": 0.0006518187600152995,
+      "y8": 0.0006570984919714234,
+      "y9": 0.0006624209897563919,
+      "y10": 0.0006677865997734186
+    },
+    {
+      "label": "Total Operating Costs",
+      "y1": 0.012328606000735995,
+      "y2": 0.012991877021311637,
+      "y3": 0.013499184775129625,
+      "y4": 0.01365576529855616,
+      "y5": 0.013814615801666277,
+      "y6": 0.013975775912166113,
+      "y7": 0.014139286029165267,
+      "y8": 0.014305187338976417,
+      "y9": 0.014473521831245494,
+      "y10": 0.014644332315419326
+    },
+    {
+      "label": "Operating Profit",
+      "y1": 0.006837171810120042,
+      "y2": -0.0017597079664293403,
+      "y3": -0.0007543508091943027,
+      "y4": -0.000640673304922991,
+      "y5": -0.000523534877780521,
+      "y6": -0.0004028536299650852,
+      "y7": -0.0002785458580934815,
+      "y8": -0.00015052601435500482,
+      "y9": -1.8706666837091032e-05,
+      "y10": 0.00011700154099490538
+    },
+    {
+      "label": "Depreciation",
+      "y1": 0.0031050970000000002,
+      "y2": 0.0031050970000000002,
+      "y3": 0.0031050970000000002,
+      "y4": 0.0031050970000000002,
+      "y5": 0.0031050970000000002,
+      "y6": 0.0031050970000000002,
+      "y7": 0.0031050970000000002,
+      "y8": 0.0031050970000000002,
+      "y9": 0.0031050970000000002,
+      "y10": 0.0031050970000000002
+    },
+    {
+      "label": "EBIT",
+      "y1": 0.0037320748101200415,
+      "y2": -0.0048648049664293406,
+      "y3": -0.003859447809194303,
+      "y4": -0.003745770304922991,
+      "y5": -0.0036286318777805212,
+      "y6": -0.0035079506299650854,
+      "y7": -0.0033836428580934818,
+      "y8": -0.003255623014355005,
+      "y9": -0.0031238036668370913,
+      "y10": -0.002988095459005095
+    },
+    {
+      "label": "Interest Payments",
+      "y1": 0.0010525485,
+      "y2": 0.0010525485,
+      "y3": 0.0010525485,
+      "y4": 0.0010525485,
+      "y5": 0.0010525485,
+      "y6": 0.0010525485,
+      "y7": 0.0010525485,
+      "y8": 0.0010525485,
+      "y9": 0.0010525485,
+      "y10": 0.0010525485
+    },
+    {
+      "label": "Earnings Before Tax (EBT)",
+      "y1": 0.0026795263101200414,
+      "y2": -0.005917353466429341,
+      "y3": -0.004911996309194303,
+      "y4": -0.004798318804922991,
+      "y5": -0.004681180377780521,
+      "y6": -0.0045604991299650855,
+      "y7": -0.004436191358093482,
+      "y8": -0.004308171514355005,
+      "y9": -0.004176352166837091,
+      "y10": -0.004040643959005095
+    },
+    {
+      "label": "Tax",
+      "y1": 0.0,
+      "y2": -0.0,
+      "y3": -0.0,
+      "y4": -0.0,
+      "y5": -0.0,
+      "y6": -0.0,
+      "y7": -0.0,
+      "y8": -0.0,
+      "y9": -0.0,
+      "y10": -0.0
+    },
+    {
+      "label": "Profit",
+      "y1": 0.0026795263101200414,
+      "y2": -0.005917353466429341,
+      "y3": -0.004911996309194303,
+      "y4": -0.004798318804922991,
+      "y5": -0.004681180377780521,
+      "y6": -0.0045604991299650855,
+      "y7": -0.004436191358093482,
+      "y8": -0.004308171514355005,
+      "y9": -0.004176352166837091,
+      "y10": -0.004040643959005095
+    }
+  ],
+  "pl_table_columns": [
+    {
+      "title": "Line Item",
+      "data": "label"
+    },
+    {
+      "title": "Year 1",
+      "data": "y1"
+    },
+    {
+      "title": "Year 2",
+      "data": "y2"
+    },
+    {
+      "title": "Year 3",
+      "data": "y3"
+    },
+    {
+      "title": "Year 4",
+      "data": "y4"
+    },
+    {
+      "title": "Year 5",
+      "data": "y5"
+    },
+    {
+      "title": "Year 6",
+      "data": "y6"
+    },
+    {
+      "title": "Year 7",
+      "data": "y7"
+    },
+    {
+      "title": "Year 8",
+      "data": "y8"
+    },
+    {
+      "title": "Year 9",
+      "data": "y9"
+    },
+    {
+      "title": "Year 10",
+      "data": "y10"
+    }
+  ],
+  "inv_table_rows": [
+    {
+      "label": "Client Revenues",
+      "y0": "",
+      "y1": 0.009165777810856035,
+      "y2": 0.011232169054882297,
+      "y3": 0.012744833965935322,
+      "y4": 0.013015091993633168,
+      "y5": 0.013291080923885756,
+      "y6": 0.013572922282201028,
+      "y7": 0.013860740171071785,
+      "y8": 0.014154661324621412,
+      "y9": 0.014454815164408403,
+      "y10": 0.014761333856414231
+    },
+    {
+      "label": "Subsidies",
+      "y0": "",
+      "y1": 0.01,
+      "y2": 0.0,
+      "y3": 0.0,
+      "y4": 0.0,
+      "y5": 0.0,
+      "y6": 0.0,
+      "y7": 0.0,
+      "y8": 0.0,
+      "y9": 0.0,
+      "y10": 0.0
+    },
+    {
+      "label": "Total Cash In",
+      "y0": 0.0,
+      "y1": 0.019165777810856037,
+      "y2": 0.011232169054882297,
+      "y3": 0.012744833965935322,
+      "y4": 0.013015091993633168,
+      "y5": 0.013291080923885756,
+      "y6": 0.013572922282201028,
+      "y7": 0.013860740171071785,
+      "y8": 0.014154661324621412,
+      "y9": 0.014454815164408403,
+      "y10": 0.014761333856414231
+    },
+    {
+      "label": "Construction Spend",
+      "y0": 0.03105097,
+      "y1": "",
+      "y2": "",
+      "y3": "",
+      "y4": "",
+      "y5": "",
+      "y6": "",
+      "y7": "",
+      "y8": "",
+      "y9": "",
+      "y10": ""
+    },
+    {
+      "label": "Labour Costs",
+      "y0": "",
+      "y1": 0.007443801489056739,
+      "y2": 0.008028197966671289,
+      "y3": 0.008467248277127247,
+      "y4": 0.008579774501425916,
+      "y5": 0.00869414398111241,
+      "y6": 0.008810391405504851,
+      "y7": 0.008928552163899308,
+      "y8": 0.009048662360124485,
+      "y9": 0.009170758827402765,
+      "y10": 0.009294879143524025
+    },
+    {
+      "label": "Other System Operating Costs",
+      "y0": "",
+      "y1": 0.0005582851116792554,
+      "y2": 0.0006021148475003467,
+      "y3": 0.0006350436207845435,
+      "y4": 0.0006434830876069438,
+      "y5": 0.0006520607985834307,
+      "y6": 0.0006607793554128638,
+      "y7": 0.0006696414122924481,
+      "y8": 0.0006786496770093363,
+      "y9": 0.0006878069120552074,
+      "y10": 0.0006971159357643019
+    },
+    {
+      "label": "Backhaul & Power Operating Costs",
+      "y0": "",
+      "y1": 0.0037055,
+      "y2": 0.00373551455,
+      "y3": 0.0037657722178550002,
+      "y4": 0.0037962749728196253,
+      "y5": 0.0038270248000994646,
+      "y6": 0.0038580237009802703,
+      "y7": 0.0038892736929582103,
+      "y8": 0.003920776809871172,
+      "y9": 0.003952535102031128,
+      "y10": 0.00398455063635758
+    },
+    {
+      "label": "Spectrum Licence Fees",
+      "y0": "",
+      "y1": -0.0,
+      "y2": -0.0,
+      "y3": -0.0,
+      "y4": -0.0,
+      "y5": -0.0,
+      "y6": -0.0,
+      "y7": -0.0,
+      "y8": -0.0,
+      "y9": -0.0,
+      "y10": -0.0
+    },
+    {
+      "label": "Maintenance Cost",
+      "y0": "",
+      "y1": 0.0006210194,
+      "y2": 0.00062604965714,
+      "y3": 0.0006311206593628341,
+      "y4": 0.000636232736703673,
+      "y5": 0.0006413862218709727,
+      "y6": 0.0006465814502681276,
+      "y7": 0.0006518187600152995,
+      "y8": 0.0006570984919714234,
+      "y9": 0.0006624209897563919,
+      "y10": 0.0006677865997734186
+    },
+    {
+      "label": "Tax Payable",
+      "y0": "",
+      "y1": 0.0,
+      "y2": -0.0,
+      "y3": -0.0,
+      "y4": -0.0,
+      "y5": -0.0,
+      "y6": -0.0,
+      "y7": -0.0,
+      "y8": -0.0,
+      "y9": -0.0,
+      "y10": -0.0
+    },
+    {
+      "label": "Total Cash Out",
+      "y0": 0.03105097,
+      "y1": 0.012328606000735995,
+      "y2": 0.012991877021311637,
+      "y3": 0.013499184775129625,
+      "y4": 0.01365576529855616,
+      "y5": 0.013814615801666277,
+      "y6": 0.013975775912166113,
+      "y7": 0.014139286029165267,
+      "y8": 0.014305187338976417,
+      "y9": 0.014473521831245494,
+      "y10": 0.014644332315419326
+    },
+    {
+      "label": "Net Cash Flow",
+      "y0": -0.03105097,
+      "y1": 0.006837171810120042,
+      "y2": -0.0017597079664293403,
+      "y3": -0.0007543508091943027,
+      "y4": -0.000640673304922991,
+      "y5": -0.000523534877780521,
+      "y6": -0.0004028536299650852,
+      "y7": -0.0002785458580934815,
+      "y8": -0.00015052601435500482,
+      "y9": -1.8706666837091032e-05,
+      "y10": 0.00011700154099490538
+    },
+    {
+      "label": "Cumulative Cash Flow",
+      "y0": -0.03105097,
+      "y1": -0.02421379818987996,
+      "y2": -0.0259735061563093,
+      "y3": -0.026727856965503602,
+      "y4": -0.027368530270426593,
+      "y5": -0.027892065148207114,
+      "y6": -0.0282949187781722,
+      "y7": -0.02857346463626568,
+      "y8": -0.028723990650620684,
+      "y9": -0.028742697317457773,
+      "y10": -0.028625695776462866
+    }
+  ],
+  "inv_table_columns": [
+    {
+      "title": "Line Item",
+      "data": "label"
+    },
+    {
+      "title": "Year 0",
+      "data": "y0"
+    },
+    {
+      "title": "Year 1",
+      "data": "y1"
+    },
+    {
+      "title": "Year 2",
+      "data": "y2"
+    },
+    {
+      "title": "Year 3",
+      "data": "y3"
+    },
+    {
+      "title": "Year 4",
+      "data": "y4"
+    },
+    {
+      "title": "Year 5",
+      "data": "y5"
+    },
+    {
+      "title": "Year 6",
+      "data": "y6"
+    },
+    {
+      "title": "Year 7",
+      "data": "y7"
+    },
+    {
+      "title": "Year 8",
+      "data": "y8"
+    },
+    {
+      "title": "Year 9",
+      "data": "y9"
+    },
+    {
+      "title": "Year 10",
+      "data": "y10"
+    }
+  ],
+  "outcomes_table_rows": [
+    {
+      "label": "Solution Capex per potential decision maker (ex PAF)",
+      "Value": "$352.85"
+    },
+    {
+      "label": "Annual Operating cost per decision maker (ex PAF)",
+      "Value": "$207.07"
+    },
+    {
+      "label": "Monthly average cost of service per decision maker",
+      "Value": "$20.75"
+    },
+    {
+      "label": "Additional private costs per decision maker",
+      "Value": "$0.00"
+    },
+    {
+      "label": "Average Annual operator revenue (US$)",
+      "Value": "$13,025"
+    },
+    {
+      "label": "Average Annual costs (US$)",
+      "Value": "$13,783"
+    },
+    {
+      "label": "Average Annual operating profit (EBITDA) (US$)",
+      "Value": "$243"
+    },
+    {
+      "label": "Average Annual EBT (US$)",
+      "Value": "$-3,915"
+    },
+    {
+      "label": "Financial Return on Investment (IRR of CashFlows)",
+      "Value": "-53.91%"
+    },
+    {
+      "label": "Average annual social benefit (US$)",
+      "Value": "$35,330"
+    },
+    {
+      "label": "Population geographic coverage",
+      "Value": "425"
+    },
+    {
+      "label": "Users supported by the solution",
+      "Value": "409"
+    },
+    {
+      "label": "Home users taking up the solution",
+      "Value": "249"
+    },
+    {
+      "label": "Business users taking up the solution",
+      "Value": "0"
+    },
+    {
+      "label": "Service provider users taking up the solution",
+      "Value": "0"
+    },
+    {
+      "label": "Predicted Users of Public Access Facilities",
+      "Value": "0"
+    },
+    {
+      "label": "Proportion of total potential private users supported",
+      "Value": "96.24%"
+    },
+    {
+      "label": "Adoption level (% of possible subscribers)",
+      "Value": "61.68%"
+    },
+    {
+      "label": "Average Revenue per Service Provider User",
+      "Value": "$0.00"
+    },
+    {
+      "label": "Average Revenue per Business User",
+      "Value": "$0.00"
+    },
+    {
+      "label": "Average Revenue per Household",
+      "Value": "$19.62"
+    },
+    {
+      "label": "Average Revenue per Individual User",
+      "Value": "$4.27"
+    }
+  ],
+  "outcomes_table_columns": [
+    {
+      "title": "Outcome",
+      "data": "label"
+    },
+    {
+      "title": "Value",
+      "data": "Value"
+    }
+  ],
+  "net_summary_table_rows": [
+    {
+      "row_type": "section",
+      "label": "Coverage Details",
+      "value": null,
+      "unit": null
+    },
+    {
+      "row_type": "data",
+      "label": "Country",
+      "value": "Cambodia",
+      "unit": null
+    },
+    {
+      "row_type": "section",
+      "label": "Network Properties",
+      "value": null,
+      "unit": null
+    },
+    {
+      "row_type": "data",
+      "label": "System Life",
+      "value": 10,
+      "unit": "years"
+    },
+    {
+      "row_type": "data",
+      "label": "Year 1 Traffic",
+      "value": 10,
+      "unit": "GB per user"
+    },
+    {
+      "row_type": "data",
+      "label": "Traffic Growth",
+      "value": 25.0,
+      "unit": "% per annum"
+    },
+    {
+      "row_type": "data",
+      "label": "Backhaul Required (year 10)",
+      "value": 192,
+      "unit": "Mbps"
+    },
+    {
+      "row_type": "data",
+      "label": "Backhaul Available",
+      "value": 1000,
+      "unit": "Mbps"
+    },
+    {
+      "row_type": "data",
+      "label": "Total Power Required",
+      "value": 50,
+      "unit": "Watts"
+    },
+    {
+      "row_type": "section",
+      "label": "CapEx",
+      "value": null,
+      "unit": null
+    },
+    {
+      "row_type": "data",
+      "label": "Consolidated CapEx",
+      "value": 31050.97,
+      "unit": "USD"
+    },
+    {
+      "row_type": "data",
+      "label": "Access Network CapEx",
+      "value": 16950,
+      "unit": "USD"
+    },
+    {
+      "row_type": "data",
+      "label": "Towers CapEx",
+      "value": 1000.0,
+      "unit": "USD"
+    },
+    {
+      "row_type": "data",
+      "label": "Backhaul CapEx",
+      "value": 200,
+      "unit": "USD"
+    },
+    {
+      "row_type": "data",
+      "label": "Network Links CapEx",
+      "value": 0,
+      "unit": "USD"
+    },
+    {
+      "row_type": "data",
+      "label": "Power System CapEx",
+      "value": 13900.97,
+      "unit": "USD"
+    }
+  ],
+  "net_summary_table_columns": [
+    {
+      "title": "Metric",
+      "data": "label"
+    },
+    {
+      "title": "Value",
+      "data": "value"
+    },
+    {
+      "title": "Unit",
+      "data": "unit"
+    }
+  ],
+  "pbom_table_rows": [
+    {
+      "location_name": "Location 1",
+      "structure_cost": 1000.0,
+      "structure_annual_opex": 0.0,
+      "structure_height_m": 15.0,
+      "power_required": 50.0,
+      "mains_power_installation_cost": 13783.0,
+      "charger_cost": 67.5,
+      "battery_required": 168.22,
+      "battery_cost": 50.47,
+      "panels_need_m2": null,
+      "solar_cost": 0.0,
+      "power_capex": 13900.97
+    }
+  ],
+  "pbom_table_columns": [
+    {
+      "title": "Location",
+      "data": "location_name"
+    },
+    {
+      "title": "Structure Cost",
+      "data": "structure_cost"
+    },
+    {
+      "title": "Structure Annual OpEx",
+      "data": "structure_annual_opex"
+    },
+    {
+      "title": "Structure Height (m)",
+      "data": "structure_height_m"
+    },
+    {
+      "title": "Power Use (W)",
+      "data": "power_required"
+    },
+    {
+      "title": "Mains Installation",
+      "data": "mains_power_installation_cost"
+    },
+    {
+      "title": "Charger Cost",
+      "data": "charger_cost"
+    },
+    {
+      "title": "Battery Required (Wh)",
+      "data": "battery_required"
+    },
+    {
+      "title": "Battery Cost",
+      "data": "battery_cost"
+    },
+    {
+      "title": "PV Panels Needed (m2)",
+      "data": "panels_need_m2"
+    },
+    {
+      "title": "Solar Cost",
+      "data": "solar_cost"
+    },
+    {
+      "title": "Power CapEx",
+      "data": "power_capex"
+    }
+  ],
+  "bom_table_rows": [
+    {
+      "location_name": "Location 1",
+      "technology_type": "Access Network",
+      "technology": "ISM FWA 5.8 GHz",
+      "cost_each": 1200,
+      "quantity": 3,
+      "cpe_quantity": 89,
+      "cpe_cost": 150,
+      "network_capex": 16950
+    },
+    {
+      "location_name": "Location 1",
+      "technology_type": "Backhaul Network",
+      "technology": "Fibre 1G",
+      "cost_each": 200,
+      "quantity": 1,
+      "cpe_quantity": 0,
+      "cpe_cost": 0,
+      "network_capex": 200
+    }
+  ],
+  "bom_table_columns": [
+    {
+      "title": "Location",
+      "data": "location_name"
+    },
+    {
+      "title": "Technology Type",
+      "data": "technology_type"
+    },
+    {
+      "title": "Technology",
+      "data": "technology"
+    },
+    {
+      "title": "Cost Each",
+      "data": "cost_each"
+    },
+    {
+      "title": "Quantity",
+      "data": "quantity"
+    },
+    {
+      "title": "CPE Quantity",
+      "data": "cpe_quantity"
+    },
+    {
+      "title": "CPE Cost",
+      "data": "cpe_cost"
+    },
+    {
+      "title": "Network CapEx",
+      "data": "network_capex"
+    }
+  ],
+  "coverage_maps": [
+    {
+      "location_name": "Location 1",
+      "latitude": 12.458779471807517,
+      "longitude": 107.18336391221101,
+      "geojson": {
+        "type": "FeatureCollection",
+        "features": [
+          {
+            "type": "Feature",
+            "properties": {
+              "observer_height_agl_m": 15.0,
+              "observer_coordinates": [
+                107.18336391221101,
+                12.458779471807517
+              ],
+              "target_height_agl_m": 6.0,
+              "radius_m": 300.0,
+              "dem": "Copernicus GLO-30 DGED",
+              "visible_area_sq_km": 0.2853,
+              "visible_pixel_count": 317,
+              "resolution_m": 30.0,
+              "earth_curvature": true,
+              "refraction_coefficient": 0.14285714285714285,
+              "network_type": "ISM FWA 5.8 GHz",
+              "technology": "FWA"
+            },
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [
+                [
+                  [
+                    107.18322593528794,
+                    12.461626904030771
+                  ],
+                  [
+                    107.18322593543132,
+                    12.461355720031955
+                  ],
+                  [
+                    107.18212212119394,
+                    12.461355717214017
+                  ],
+                  [
+                    107.1821221224844,
+                    12.461084533209798
+                  ],
+                  [
+                    107.18157021593927,
+                    12.46108453011008
+                  ],
+                  [
+                    107.18157021780323,
+                    12.460813346100453
+                  ],
+                  [
+                    107.18101831426907,
+                    12.460542157858582
+                  ],
+                  [
+                    107.18046642994634,
+                    12.458643864247621
+                  ],
+                  [
+                    107.1807423806382,
+                    12.458643867065332
+                  ],
+                  [
+                    107.1807423915333,
+                    12.457559130798877
+                  ],
+                  [
+                    107.1810183410783,
+                    12.457559133334737
+                  ],
+                  [
+                    107.1810183459522,
+                    12.457016765168879
+                  ],
+                  [
+                    107.1812942949238,
+                    12.457016767422935
+                  ],
+                  [
+                    107.18157024762239,
+                    12.456474401207588
+                  ],
+                  [
+                    107.18350188612344,
+                    12.455932038914922
+                  ],
+                  [
+                    107.18350188626678,
+                    12.456203223022372
+                  ],
+                  [
+                    107.18460567871304,
+                    12.456203220204873
+                  ],
+                  [
+                    107.18460568000312,
+                    12.456474404306867
+                  ],
+                  [
+                    107.18515757679961,
+                    12.456474401207588
+                  ],
+                  [
+                    107.18515757866307,
+                    12.456745585304125
+                  ],
+                  [
+                    107.1857094784698,
+                    12.457016765168879
+                  ],
+                  [
+                    107.18626139748628,
+                    12.45891504830063
+                  ],
+                  [
+                    107.18598544650769,
+                    12.458915051118366
+                  ],
+                  [
+                    107.1859854574037,
+                    12.45999978727618
+                  ],
+                  [
+                    107.18570950527817,
+                    12.459999789812231
+                  ],
+                  [
+                    107.18570951015293,
+                    12.460542157858582
+                  ],
+                  [
+                    107.18543355745389,
+                    12.46054216011288
+                  ],
+                  [
+                    107.18515760848273,
+                    12.46108453011008
+                  ],
+                  [
+                    107.18322593528794,
+                    12.461626904030771
+                  ]
+                ]
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

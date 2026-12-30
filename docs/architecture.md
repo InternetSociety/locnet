@@ -467,6 +467,25 @@ The test suite must cover these cases:
 
 Run all tests and checks through Docker Compose. The suite must run from a clean checkout without host dependencies.
 
+### Model scenario tests
+
+The financial model has no reference results. The model scenario tests show that a change leaves the results of the model as they were. They do not show that the results are correct.
+
+* Each file in `docs/examples/` is a model scenario. The name of a scenario is its file name without `.json`.
+* Each scenario has a folder, `tests/model_scenarios/<name>/`, with two files: `outside_data.json` and `expected_output.json`.
+* `outside_data.json` holds the outside data that the model used for the scenario when it was recorded: each answer of the terrain, land-cover, and population services, and each solar record.
+* A recording starts from a new copy of the seed database. The model takes a solar record from the solar cache of the seed database when the cache has one, as the application does. It requests the solar service only when the cache has none.
+* `expected_output.json` holds the complete output of the model for the scenario.
+* A scenario test runs the model with the scenario as its input. It answers each request for outside data from `outside_data.json`. It uses a new copy of the seed database. It makes no network request.
+* A request for outside data that `outside_data.json` does not hold fails the test.
+* The test compares the output of the model with `expected_output.json`. The comparison is exact. Numbers have no tolerance.
+* When the outputs differ, the test lists each value that differs: its place in the output, the expected value, and the new value.
+* Do not change an expected output to make a test pass. Change it only when the change in the results is intended. A pull request that changes an expected output must list the values that changed and give the reason.
+* Record outside data from the real services, and only on purpose. A test never records.
+* Re-record outside data only as a change of its own. Do not change application code in the same change.
+* The model scenario tests are part of the backend tests.
+* A test must cover each rejection that the model gives for an invalid network.
+
 ### Playwright browser tests
 
 * Playwright is the required browser end-to-end test framework.
