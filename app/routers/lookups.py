@@ -1,8 +1,9 @@
 import logging
-import re
+from typing import Annotated
+from urllib.parse import quote
 
 import httpx
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from fastapi.responses import PlainTextResponse
 from fastapi.templating import Jinja2Templates
 
@@ -14,13 +15,15 @@ from app.config import (
     MAPTILER_API_KEY,
 )
 from app.dependencies import DataRepositoryDependency
+from app.schemas.maps import PlaceSearchQuery, PlaceSearchResponse
 from app.schemas.modeling import (
     BoundsResponse,
     CharacteristicsRequest,
     DefaultsDetail,
     SiteTextResponse,
 )
-from app.security import public_origin
+from app.security import public_origin, require_map_origin
+from app.services.maps import is_allowed_tile_path, search_places, tile_content
 from app.services.reference_data import (
     calculate_characteristics,
     get_bounds,
@@ -866,11 +869,6 @@ async def get_country_bounds(iso_3: str, repository: DataRepositoryDependency):
         raise HTTPException(status_code=500, detail="Failed to load country bounds") from exc
 
 
-# Content types whose bodies contain URLs that must be rewritten to route back
-# through this proxy (style documents, TileJSON, etc.).
-_REWRITABLE_TILE_CONTENT_TYPES = ("application/json", "application/x-protobuf-tilejson")
-
-
 def _public_proxy_base(request: Request) -> str:
     """Return the ABSOLUTE base URL for the /api/tiles proxy as the browser sees
     it (scheme + host + "/api/tiles").
@@ -890,31 +888,9 @@ def _public_proxy_base(request: Request) -> str:
     return f"{base.rstrip('/')}{proxy_path}"
 
 
-def _rewrite_tile_urls(body: bytes, proxy_base: str) -> bytes:
-    """Rewrite upstream tile-provider URLs so nested resources (tiles, sprites,
-    glyphs, sources) are also fetched through the /api/tiles proxy, and strip any
-    API key so it is never exposed to the browser.
-
-    The rewritten URLs must be *absolute* (scheme + host). MapLibre GL JS loads
-    vector tiles, glyphs and the sprite inside a Web Worker, where root-relative
-    URLs like "/api/tiles/..." cannot be resolved against the page location and
-    fail with "Failed to construct 'Request'". Raster tiles happen to load on the
-    main thread, which is why previously only the satellite basemap appeared while
-    all vector overlays (roads, labels, borders) silently dropped."""
-    text = body.decode("utf-8", errors="replace")
-    # Point every upstream URL back at our proxy, using an absolute URL so the
-    # MapLibre worker can resolve it.
-    text = text.replace(MAP_TILE_BASE_URL, proxy_base)
-    # Remove the API key query parameter wherever it appears.
-    text = re.sub(r"([?&])key=[^\"'&\\\s]*", r"\1", text)
-    # Tidy up dangling separators left behind after key removal.
-    text = text.replace("?&", "?")
-    text = re.sub(r"[?&]([\"'])", r"\1", text)
-    return text.encode("utf-8")
-
-
 @router.get(
     "/api/tiles/{path:path}",
+    dependencies=[Depends(require_map_origin)],
     summary="Map tile proxy",
     description="Proxies map tile, style, sprite and glyph requests to the "
     "configured upstream tile provider, injecting the API key and "
@@ -923,7 +899,9 @@ def _rewrite_tile_urls(body: bytes, proxy_base: str) -> bytes:
     include_in_schema=False,
 )
 async def proxy_tiles(path: str, request: Request):
-    upstream_url = f"{MAP_TILE_BASE_URL}/{path}"
+    if not is_allowed_tile_path(path, MAP_STYLE_PATH):
+        raise HTTPException(status_code=404, detail="Map resource not found.")
+    upstream_url = f"{MAP_TILE_BASE_URL}/{quote(path, safe='/,')}"
 
     # Forward the client's query params and add the provider API key.
     params = dict(request.query_params)
@@ -949,16 +927,13 @@ async def proxy_tiles(path: str, request: Request):
         logging.error("MapTiler returned HTTP %d", upstream.status_code)
 
     content_type = upstream.headers.get("content-type", "application/octet-stream")
-    content = upstream.content
-
-    # Rewrite URLs in JSON documents (style.json, TileJSON) to route through the proxy.
-    if any(content_type.startswith(ct) for ct in _REWRITABLE_TILE_CONTENT_TYPES):
-        # Build an absolute base URL for this proxy so the rewritten sprite/glyph/
-        # tile URLs are absolute (required by the MapLibre Web Worker). The scheme
-        # and host honour reverse-proxy headers (Cloudflare Tunnel) so HTTPS pages
-        # never receive http:// tile URLs (mixed content). See _public_proxy_base.
-        proxy_base = _public_proxy_base(request)
-        content = _rewrite_tile_urls(content, proxy_base)
+    content = tile_content(
+        upstream.content,
+        content_type,
+        MAP_TILE_BASE_URL,
+        _public_proxy_base(request),
+        MAPTILER_API_KEY,
+    )
 
     response_headers = {}
     if "cache-control" in upstream.headers:
@@ -970,3 +945,14 @@ async def proxy_tiles(path: str, request: Request):
         media_type=content_type,
         headers=response_headers,
     )
+
+
+@router.get(
+    "/api/place_search",
+    dependencies=[Depends(require_map_origin)],
+    include_in_schema=False,
+)
+async def place_search(
+    query: Annotated[PlaceSearchQuery, Query()], repository: DataRepositoryDependency
+) -> PlaceSearchResponse:
+    return await search_places(repository, query)

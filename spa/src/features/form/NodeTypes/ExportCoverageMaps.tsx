@@ -7,7 +7,7 @@ import { FormNodeSchema } from '../base';
 import { useStaticFormTsContext, type FormPath } from '../FormProvider';
 import type { NodeProps } from '../node';
 import { getGeoJsonBounds } from './ExportCoverageMaps.utils';
-import { getMapStyleUrl } from './mapLibre';
+import { getMapStyleUrl, useMapControls } from './mapLibre';
 import styles from './ExportCoverageMaps.module.css';
 
 export const ExportCoverageMapsSchema = FormNodeSchema.extend({
@@ -31,6 +31,7 @@ type CoverageMapProps = {
 };
 
 const CoverageMap = ({ coverageMap, index }: CoverageMapProps) => {
+  const attachControls = useMapControls();
   const [snapshotDataUrl, setSnapshotDataUrl] = useState<string>();
   const [status, setStatus] = useState<MapStatus>('loading');
   const [mapContainer, setMapContainer] = useState<HTMLDivElement | null>(null);
@@ -68,6 +69,7 @@ const CoverageMap = ({ coverageMap, index }: CoverageMapProps) => {
           return;
         }
 
+        attachControls(map);
         map.on('load', () => {
           if (!map || cancelled) return;
           map.once('idle', () => {
@@ -121,7 +123,7 @@ const CoverageMap = ({ coverageMap, index }: CoverageMapProps) => {
       window.clearTimeout(statusTimeout);
       map?.remove();
     };
-  }, [coverageMap.latitude, coverageMap.longitude, geojson, index, mapContainer]);
+  }, [attachControls, coverageMap.latitude, coverageMap.longitude, geojson, index, mapContainer]);
 
   return (
     <article

@@ -56,3 +56,11 @@ async def user_service_error_handler(
         {"detail": "Internal server error"},
         status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
+
+
+async def unknown_country_handler(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": "Country not found."}, status.HTTP_404_NOT_FOUND)
+
+
+async def place_search_unavailable_handler(request: Request, error: Exception) -> JSONResponse:
+    return JSONResponse({"detail": "Place search is not available."}, status.HTTP_502_BAD_GATEWAY)

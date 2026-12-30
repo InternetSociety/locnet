@@ -43,7 +43,8 @@ export default defineConfig({
 
     {
       name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
+      // MapLibre needs WebGL 2, available in Firefox on the container's virtual display.
+      use: { ...devices['Desktop Firefox'], headless: false },
     },
 
     // {

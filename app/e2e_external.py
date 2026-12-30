@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -49,5 +49,32 @@ async def map_style():
                 "type": "background",
                 "paint": {"background-color": "#eef2f5"},
             }
+        ],
+    }
+
+
+@app.get("/resources/logo.svg")
+async def map_logo():
+    return Response(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="24">'
+        '<text x="2" y="18">MapTiler</text></svg>',
+        media_type="image/svg+xml",
+    )
+
+
+@app.get("/geocoding/{query}.json")
+async def geocoding(query: str):
+    return {
+        "type": "FeatureCollection",
+        "features": [
+            {
+                "place_name": "Bali, Indonesia",
+                "center": [115.188916, -8.409518],
+            },
+            {
+                "place_name": "Bali Sea, Indonesia",
+                "place_name_es": "Mar de Bali, Indonesia",
+                "center": [115.25, -7.5],
+            },
         ],
     }

@@ -123,6 +123,8 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 * Do not bake a secret into an image.
 * Do not hardcode a production credential or database path.
 * Containers must use Compose service names for network connections. They must not use `localhost` for another container.
+* An outside service can require its credential in the address of a request. MapTiler takes its API key only as a query parameter.
+* The application can put such a credential in the address of a request that it sends to that service. It must not put the credential in an address that it sends to a browser, stores, or logs.
 
 ### Reverse proxy and public address
 
@@ -131,7 +133,7 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 * The reverse proxy must send the public host name in the `Host` header and the public scheme in the `X-Forwarded-Proto` header.
 * The application must read the public host name only from the `Host` header. It must ignore the `X-Forwarded-Host` header.
 * The application must read the public scheme from the `X-Forwarded-Proto` header. When the header is absent, it uses the scheme of the request.
-* The setting `MAP_PUBLIC_BASE_URL` can hold the public address of the map-tile routes. When it is set, it takes precedence over the headers for that address.
+* The setting `MAP_PUBLIC_BASE_URL` can hold the public address of the map-tile routes. When it is set, it takes precedence over the headers for that address. It must be the address of the pages of the application.
 * The application must reject a request body larger than 1 MB with HTTP 413. This limit applies to every route.
 
 ### Local SQLite data
@@ -240,6 +242,17 @@ explicit allowlist of application-data tables. Authentication tables and credent
 are never exposed. The sqlite-web wrapper blocks query, schema, index, trigger,
 attach, detach, and other DDL operations at both route and SQLite-authorizer levels.
 Schema changes remain Alembic-only.
+
+### Maps
+
+`docs/features/maps.md` defines the maps, the place search, and the map routes.
+
+The map routes send requests to MapTiler with the API key of the application.
+
+* The API key must stay on the server. A response to the browser must not hold it.
+* A map route must answer only a request that comes from a page of the application.
+* The map-tile route must forward only the paths that the maps need.
+* A map route must send nothing to MapTiler for a request that it rejects.
 
 ### Authenticated API documentation
 
@@ -462,6 +475,10 @@ The test suite must cover these cases:
 * An editor request receives HTTP 502 when the editor service does not answer.
 * A request body larger than 1 MB receives HTTP 413.
 * The application ignores the `X-Forwarded-Host` header.
+* A map route rejects a request that does not come from a page of the application, and sends nothing to MapTiler for it.
+* The map-tile route answers HTTP 404 for a path that the maps do not need, and sends nothing to MapTiler for it.
+* The place search sends the API key to MapTiler. The key is not in the response to the browser or in the logs.
+* The place search answers HTTP 502 when MapTiler does not answer or answers with an error status.
 
 Run all tests and checks through Docker Compose. The suite must run from a clean checkout without host dependencies.
 
@@ -497,7 +514,7 @@ The financial model has no reference results. The model scenario tests show that
 * Use Playwright web-first assertions and observable response or UI conditions.
 * Run Chromium on every change and Firefox in CI. WebKit may run as a scheduled compatibility check.
 * Retain traces, screenshots, and the HTML report for failed CI tests.
-* Browser tests must cover the anonymous SPA workflow, the unlinked sign-in route, sign-in, sign-out, failed and inactive sign-in, password recovery, Swagger and OpenAPI authorization, bearer-token enforcement, CSRF rejection, API enablement and revocation, role-based controls, administrator lifecycle operations, and the administrator database editor.
+* Browser tests must cover the anonymous SPA workflow, the unlinked sign-in route, sign-in, sign-out, failed and inactive sign-in, password recovery, Swagger and OpenAPI authorization, bearer-token enforcement, CSRF rejection, API enablement and revocation, role-based controls, administrator lifecycle operations, the administrator database editor, the zoom buttons of the maps, and the place search.
 
 ## Prohibited patterns
 
@@ -511,7 +528,8 @@ The financial model has no reference results. The model scenario tests show that
 * Plain persistent API tokens in the database or redisplayed after initial issue.
 * Short-lived bearer JWT issue or acceptance.
 * Session JWTs, persistent tokens, reset codes, reset-code digests, passwords, or secrets in logs
-  and URLs.
+  and URLs. The only exception is a credential in the address of a request to an outside service
+  that requires it there.
 * A committed runtime SQLite database.
 * Hardcoded deployment configuration.
 * Global mutable application state.

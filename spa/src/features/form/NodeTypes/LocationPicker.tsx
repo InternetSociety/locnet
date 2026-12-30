@@ -18,12 +18,13 @@ import {
   type ModelPath,
 } from '../FormProvider';
 import { Text } from '../Intl';
-import { useIntlIdOrText } from '../Intl.utils';
+import { useIntl, useIntlIdOrText } from '../Intl.utils';
 import type { NetworkElement } from './NetworkElements';
 import type { BoundsResponse } from '../../locnet/api-generated-client';
+import { PlaceSearch } from './PlaceSearch';
 import { useBoundsData } from './useBoundsData';
 import { canUseViewportAsMaxBounds } from './LocationPicker.utils';
-import { getMapStyleUrl } from './mapLibre';
+import { getMapStyleUrl, useMapControls } from './mapLibre';
 import styles from './LocationPicker.module.css';
 
 // Countries that straddle the antimeridian. For these we skip longitude bounds
@@ -113,7 +114,10 @@ export const RenderLocationPicker = ({
   defaultLongitude,
   defaultRadius = DEFAULT_RADIUS_KM,
 }: RenderLocationPickerProps) => {
-  const { useFormAndModel } = useStaticFormTsContext();
+  const { useFormAndModel, useWatchModelStore } = useStaticFormTsContext();
+  const country = useWatchModelStore('root.iso_3', '');
+  const { lang } = useIntl();
+  const attachControls = useMapControls();
   const boundsData = useBoundsData();
   const radiusLabel = useIntlIdOrText('radius', undefined) ?? 'Radius';
 
@@ -265,7 +269,7 @@ export const RenderLocationPicker = ({
       setLatitude(lat);
       setLongitude(lng);
       markerRef.current?.setLngLat([lng, lat]);
-      updateRadiusOverlay(lng, lat);
+      return { lat, lng, circle: updateRadiusOverlay(lng, lat) };
     },
     [setLatitude, setLongitude, updateRadiusOverlay],
   );
@@ -302,6 +306,7 @@ export const RenderLocationPicker = ({
           return;
         }
         mapRef.current = map;
+        attachControls(map);
 
         map.on('load', () => {
           map.fitBounds(countryBounds, { animate: false, padding: 20 });
@@ -374,6 +379,7 @@ export const RenderLocationPicker = ({
     };
   }, [
     boundsData,
+    attachControls,
     applyMarkerPosition,
     fitRadiusOverlay,
     radiusSourceId,
@@ -463,6 +469,21 @@ export const RenderLocationPicker = ({
       <h3 className={styles.locationPickerHeading}>
         <Text intlId="location_picker" />
       </h3>
+      {boundsData && boundsData.iso_3 === country && (
+        <PlaceSearch
+          key={`${boundsData.iso_3}-${lang}`}
+          iso3={boundsData.iso_3}
+          lang={lang}
+          onSelect={({ longitude, latitude }) => {
+            const position = applyMarkerPosition(longitude, latitude);
+            if (!position) return;
+            // A cleared field can still have the selected value in the model.
+            setLatText(String(position.lat));
+            setLonText(String(position.lng));
+            fitRadiusOverlay(position.circle, true);
+          }}
+        />
+      )}
       <div
         ref={mapContainerRef}
         className={styles.map}

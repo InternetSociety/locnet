@@ -9,7 +9,7 @@
     "test": "npm run test:types && npm run test:playwright",
     "test:types": "tsc -b",
     "test:types:debug": "tsc --jsx react-jsx --noEmit",
-    "test:playwright": "playwright test",
+    "test:playwright": "xvfb-run -a playwright test",
     "test:playwright:ui": "playwright test --ui"
   },
   "author": "",
