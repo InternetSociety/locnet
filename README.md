@@ -193,21 +193,35 @@ Production docs and quick start
 ## Playwright tests
 Playwright is a browser automation and end-to-end testing framework for web applications. It is useful for checking that the app behaves correctly in real browsers, with real user actions such as clicking, typing, selecting options, and waiting for UI updates. The official documentation is here: [Playwright docs](https://playwright.dev/).
 
-This repository keeps its Playwright tests in the separate `playwright/` package. The current tests are:
-- `playwright/tests/locnet.spec.ts`
-  - Verifies that the app loads and the page title contains `Community Network Builder`.
-  - Loads sample builder data into the browser, fills out a representative network configuration, clicks `Calculate network`, and checks that the report section appears.
-- `playwright/tests/technologies.spec.ts`
-  - Opens the app, selects a country, and verifies that the `Introduction` section is visible after the page updates.
+This repository keeps its Playwright tests in the separate `playwright/` package. The tests are in `playwright/tests/` and run in Chromium and Firefox.
 
-Install and run Playwright through Docker Compose:
+| File | What the tests check |
+| --- | --- |
+| `locnet.spec.ts` | The application loads. The example data can be listed and loaded. A network built from example data gives a report, coverage maps, and export files. |
+| `technologies.spec.ts` | Technologies can be selected. A network location needs a technology. |
+| `documentation-modal.spec.ts` | The Quick Start Guide opens in a dialog, shows its images, and closes. |
+| `auth.spec.ts` | The application is public. Sign-in rejects invalid credentials. A user can sign in, open the API documentation, and sign out. An administrator can create a user and enable API access. |
+| `database-editor.spec.ts` | An administrator can browse the reference data in the database editor. An anonymous visitor and a user who is not an administrator cannot open it. |
+
+Install the Playwright packages once:
 
 ```bash
 docker compose run --rm --no-deps playwright npm ci
-docker compose run --rm playwright npm test
 ```
 
-The Playwright service starts an isolated application on port 8011. It uses disposable users, data, geospatial services, and map services.
+Run the tests through Docker Compose:
+
+```bash
+docker compose rm -sf e2e-sqlite-web test-web e2e-external
+docker compose build test-web e2e-external e2e-sqlite-web
+docker compose run --rm playwright npm test
+docker compose rm -sf e2e-sqlite-web test-web e2e-external
+```
+
+1. The first command removes test containers that an earlier run left. The tests then start with a new database.
+2. The second command builds the test images from the current code.
+3. The third command starts an isolated application on port 8011 and runs the tests against it. The application has its own database editor, and stand-ins for the geospatial and map services. It uses disposable users and data.
+4. The last command removes the test containers. The test database is kept in memory, and Docker discards it when the containers stop.
 
 
 ## Contributing
