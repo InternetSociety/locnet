@@ -161,6 +161,41 @@ Use this procedure for each production update:
 
 The entry point applies each pending migration once. A migration can change existing data, so keep a backup for each deployment.
 
+### Moving a server off the nginx proxy
+
+Earlier versions ran an nginx `proxy` service in front of the application. The application serves the database editor itself, and the repository no longer holds `nginx/locnet.conf`. A server that was set up with the proxy must drop it during its update.
+
+A server still has the proxy when its `docker-compose.yml` has a `proxy` service, or when `docker ps` lists a container of the `nginx` image for this project.
+
+If the proxy stays, three things fail after the update:
+
+- The proxy cannot restart, because a pull removes its configuration file.
+- The database editor answers with an error. The old proxy asks the application for permission at an address that the application no longer has.
+- An upload larger than 1 MB is refused, because nginx applies its default limit. This blocks the larger reference data imports, such as the Doing Business workbook and the population file.
+
+Complete these steps together with the routine production update, before you build and start the application:
+
+1. Find what sends outside traffic to the proxy. For a Cloudflare tunnel, this command shows the address that the tunnel uses, as `originService`:
+
+   ```bash
+   docker logs <tunnel container> 2>&1 | grep -i ingress | tail -2
+   ```
+
+2. Change that address to the application: `http://web-locnet:8000`. For a Cloudflare tunnel, change the service of each public hostname of the tunnel. A hostname that still points at the proxy stops working.
+3. If something on the host, not a container, sent traffic to port 8000 of the proxy, publish the port of the application in its place. `docker-compose.yml.example` shows the `ports` entry of `web-locnet`.
+4. Remove the whole `proxy` service from `docker-compose.yml`.
+5. Build and start with `--remove-orphans`, which stops and removes the old proxy container:
+
+   ```bash
+   docker compose up -d --build --remove-orphans
+   ```
+
+6. Test the result: the health check at `/health`, the sign-in, the database editor at `/admin/database/`, and an upload larger than 1 MB on the Reference Data page.
+
+Whatever stands in front of the application must send the public host name in the `Host` header and the public scheme in the `X-Forwarded-Proto` header. A Cloudflare tunnel sends both. When the sign-in or the database editor answers with HTTP 403 after the change, check these two headers first.
+
+A server needs only the `web-locnet` and `sqlite-web` services, and its own tunnel if it has one. The other services in `docker-compose.yml.example` run the tests and the frontend tools.
+
 ### Reference-data updates
 
 The file `app/data/app.db` is an immutable seed database. A rebuild does not copy a changed seed over an existing runtime database.
