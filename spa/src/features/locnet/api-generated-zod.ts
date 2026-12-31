@@ -149,7 +149,6 @@ export const technologyDetailSchema = z.object({
 
 export const builderInputSchema = z.object({
     model_version: z.number().optional(),
-    area_sqkm: z.number().optional().nullable(),
     battery_age_derating: z.number(),
     battery_cost_watt_hour: z.number(),
     battery_dod: z.number(),
@@ -172,7 +171,6 @@ export const builderInputSchema = z.object({
     traffic_growth: z.number(),
     users_per_household: z.number(),
     year_1_traffic: z.number(),
-    households_total: z.number().optional().nullable(),
     hh_size: z.number().optional().nullable(),
     pop_growth_rate: z.number().optional().nullable(),
     hh_income_week: z.number(),
@@ -187,7 +185,6 @@ export const builderInputSchema = z.object({
     opex_subsidy: z.number().optional().nullable(),
     ue_subsidy: z.number().optional().nullable(),
     finance_cost: z.number().optional().nullable(),
-    debt_proportion: z.number().optional().nullable(),
     wacc: z.number(),
     corp_tax: z.number().optional().nullable(),
     spectrum_licence_fee: z.number(),

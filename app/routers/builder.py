@@ -86,8 +86,6 @@ async def modeler_api(
             {
                 "model_version": 2,
                 "iso_3": "PER",
-                "area_sqkm": 100,
-                "households_total": 100,
                 "users_per_household": 3.19,
                 "total_potential_users": 319,
                 "pop_growth_rate": 1.1,
@@ -119,7 +117,6 @@ async def modeler_api(
                 "opex_subsidy": 0,
                 "ue_subsidy": 0,
                 "ue_cost": 100,
-                "debt_proportion": 50,
                 "inflation": 2.01,
                 "spectrum_licence_fee": 0,
                 "community_capex_discount": 0,

@@ -446,7 +446,6 @@ templates = Jinja2Templates(directory="templates/")
                         "businesses": "Businesses",
                         "bus_users": "Average number of individual users per business",
                         "internet_cafes": "Internet Cafés",
-                        "households_total": "Total number of Households",
                         "pop_in_scope": "In-Scope Population",
                         "non_users_pct": "Percent of non-users per household",
                         "hh_income_week": "Weekly Household Income (USD)",
@@ -459,7 +458,6 @@ templates = Jinja2Templates(directory="templates/")
                         "ue_subsidy": "User Equipment Subsidy",
                         "ue_cost": "Cost of User Equipment",
                         "finance_cost": "Cost of Finance",
-                        "debt_proportion": "Proportion of capital funded by debt",
                         "wacc": "Weighted Average Cost of Capital",
                         "inflation": "Expected Inflation",
                         "corp_tax": "Corporate Tax Rate",
@@ -493,9 +491,6 @@ templates = Jinja2Templates(directory="templates/")
                         "ue_cost_desc": (
                             "The cost of handsets or other individual based equipment such as "
                             "tablets, per user."
-                        ),
-                        "debt_proportion_desc": (
-                            "The proportion of Capital Expenditure that is funded by debt."
                         ),
                         "maintenance_opex_desc": (
                             "An estimate of maintenance topics expressed as a percentage of total "
@@ -573,17 +568,10 @@ templates = Jinja2Templates(directory="templates/")
                             "An estimate of the number of hours that subscribers to alternative "
                             "Technical solutions will use the Public Access Facility."
                         ),
-                        "area_sqkm": "Area in km²",
                         "users_per_household": "Users per household",
                         "total_potential_users": "Total potential users",
                         "business_users": "Business Users",
                         "service_provider_users": "Service Provider Users",
-                        "area_sqkm_desc": (
-                            "The total area in square kilometers targeted for coverage."
-                        ),
-                        "households_total_desc": (
-                            "The total number of households in the target coverage area."
-                        ),
                         "users_per_household_desc": (
                             "Household occupants between the ages of 10-79 years old are assumed "
                             "to be users of the service."

@@ -191,27 +191,6 @@ const getTowerDetailsData = () => {
 
 export const towerDetailsDataFromDOM = getTowerDetailsData();
 
-export const calculateLocationsAreaSqKm = (
-  locations: readonly NetworkElement[],
-): number =>
-  Number(
-    locations
-      .filter((location) => !location.isSoftDeleted)
-      .reduce((total, location) => total + Math.PI * location.radius ** 2, 0)
-      .toFixed(2),
-  );
-
-export const calculateOverrideHouseholds = (
-  locations: readonly NetworkElement[],
-): number =>
-  locations
-    .filter((location) => !location.isSoftDeleted)
-    .reduce((total, location) => {
-      if (location.use_model_households) return total;
-      const households = Number(location.households);
-      return Number.isFinite(households) ? total + households : total;
-    }, 0);
-
 const midhaulDataSchema = z
   .object({
     capital_cost_usd: z.number(),

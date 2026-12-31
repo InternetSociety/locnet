@@ -50,11 +50,15 @@ const location = (
 
 test('builds version 2 location-derived input without legacy profiles', () => {
   const legacyModel: Partial<LocNetModel> & {
+    area_sqkm: number;
+    households_total: number;
+    debt_proportion: number;
     terrain_type: string;
     vegetation_type: string;
   } = {
     area_sqkm: 999,
     households_total: 999,
+    debt_proportion: 50,
     total_potential_users: 999,
     terrain_type: 'High Variation',
     vegetation_type: 'High',
@@ -64,8 +68,9 @@ test('builds version 2 location-derived input without legacy profiles', () => {
   const input = locnetModelToBuilderInput(legacyModel);
 
   expect(input.model_version).toBe(2);
-  expect(input.area_sqkm).toBe(Number((Math.PI * 3 ** 2).toFixed(2)));
-  expect(input.households_total).toBe(14);
+  for (const key of ['area_sqkm', 'households_total', 'debt_proportion']) {
+    expect(input).not.toHaveProperty(key);
+  }
   expect(input.total_potential_users).toBe(999);
   expect(input).not.toHaveProperty('terrain_type');
   expect(input).not.toHaveProperty('vegetation_type');
@@ -84,7 +89,7 @@ test('sends a null household override when modelled population is selected', () 
   });
 
   expect(input.locations?.[0]?.households).toBeNull();
-  expect(input.households_total).toBe(0);
+  expect(input).not.toHaveProperty('households_total');
 });
 
 test('loads each saved backhaul cost into its matching link', () => {

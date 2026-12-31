@@ -1,9 +1,8 @@
 """Pydantic schemas for the network model and lookup APIs."""
 
-from math import pi
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field, RootModel, model_validator
+from pydantic import BaseModel, ConfigDict, Field, RootModel
 
 
 class LanguagesResponse(RootModel):
@@ -124,7 +123,6 @@ class BuilderInput(BaseModel):
     model_config = ConfigDict(extra="ignore", protected_namespaces=())
 
     model_version: int = Field(default=2, ge=1)
-    area_sqkm: float | None = None
     battery_age_derating: float
     battery_cost_watt_hour: float
     battery_dod: float
@@ -149,7 +147,6 @@ class BuilderInput(BaseModel):
     year_1_traffic: int
 
     # Expanded Economic Model Fields
-    households_total: int | None = Field(default=None, ge=0)
     hh_size: float | None = Field(default=3, gt=0)
     pop_growth_rate: float | None = Field(default=0.3)
     hh_income_week: float
@@ -164,7 +161,6 @@ class BuilderInput(BaseModel):
     opex_subsidy: float | None = Field(default=20)
     ue_subsidy: float | None = Field(default=0)
     finance_cost: float | None = Field(default=5)
-    debt_proportion: float | None = Field(default=50)
     wacc: float
     corp_tax: float | None = Field(default=0)
     spectrum_licence_fee: float
@@ -183,13 +179,6 @@ class BuilderInput(BaseModel):
     provider_type: str | None = Field(default="provider_community")
     existing_ue_above_med: float | None = Field(default=0.30)
     existing_ue_below_med: float | None = Field(default=0.1)
-
-    @model_validator(mode="after")
-    def derive_location_aggregates(self):
-        """Legacy submitted aggregate values never override location data."""
-        self.area_sqkm = round(sum(pi * location.radius**2 for location in self.locations), 2)
-        self.households_total = sum(location.households or 0 for location in self.locations)
-        return self
 
 
 class LocationCoverageMap(BaseModel):

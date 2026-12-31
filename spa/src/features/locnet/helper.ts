@@ -91,7 +91,6 @@ export const useLoadBuilderInput = () => {
             // and assert that we've handled all keys
             break;
           case 'model_version':
-          case 'area_sqkm':
           case 'battery_age_derating':
           case 'battery_cost_watt_hour':
           case 'battery_dod':
@@ -112,7 +111,6 @@ export const useLoadBuilderInput = () => {
           case 'traffic_growth':
           case 'users_per_household':
           case 'year_1_traffic':
-          case 'households_total':
           case 'hh_size':
           case 'pop_growth_rate':
           case 'hh_income_week':
@@ -127,7 +125,6 @@ export const useLoadBuilderInput = () => {
           case 'opex_subsidy':
           case 'ue_subsidy':
           case 'finance_cost':
-          case 'debt_proportion':
           case 'wacc':
           case 'corp_tax':
           case 'spectrum_licence_fee':

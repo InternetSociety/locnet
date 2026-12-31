@@ -1,4 +1,3 @@
-import math
 import unittest
 
 from app.schemas.modeling import BuilderInput
@@ -72,10 +71,10 @@ def builder_payload():
 
 class BuilderInputAreaArchitectureTests(unittest.TestCase):
     def test_legacy_aggregates_and_profiles_are_ignored(self):
-        model = BuilderInput.model_validate(builder_payload())
+        model = BuilderInput.model_validate(builder_payload() | {"debt_proportion": 50})
 
-        self.assertEqual(model.area_sqkm, round(math.pi * (2**2 + 3**2), 2))
-        self.assertEqual(model.households_total, 17)
+        for field in ("area_sqkm", "households_total", "debt_proportion"):
+            self.assertFalse(hasattr(model, field))
         self.assertIsNone(model.total_potential_users)
         self.assertFalse(hasattr(model, "terrain_type"))
         self.assertFalse(hasattr(model, "vegetation_type"))
