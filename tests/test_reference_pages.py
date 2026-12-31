@@ -1,8 +1,10 @@
 import asyncio
+import re
 from datetime import date
 from pathlib import Path
 
 import pytest
+from sqlalchemy import text
 from test_reference_uploads import BASE, CSV, HEADERS, UPLOAD, login
 
 from app.config import settings
@@ -172,3 +174,25 @@ async def test_failed_commit_does_not_redirect_to_success(application, client, d
     assert response.status_code == 500
     assert "location" not in response.headers
     assert await database_session.scalar(text("select count(*) from reference_data_import")) == 8
+
+
+@pytest.mark.parametrize(("lang", "label"), [("en", "Data sources"), ("es", "Fuentes de datos")])
+async def test_documentation_renders_headings_and_source_link(
+    client, database_session, lang, label
+):
+    url = f"/documentation?lang={lang}"
+    response = await client.get(url)
+    assert response.status_code == 200
+    for level in (2, 3, 4):
+        assert re.search(rf"<h{level}\b", response.text)
+    assert not re.search(r"&lt;/?h[1-6]\b", response.text)
+    link = f'<a href="/data-sources?lang={lang}">'
+    assert response.text.count(link) == 1
+    assert f"{link}{label}</a>" in response.text
+
+    await database_session.execute(
+        text("UPDATE text SET en=:label, es=:label WHERE element='sources_title'"),
+        {"label": "<em>Source</em>"},
+    )
+    page = await client.get(url)
+    assert f"{link}&lt;em&gt;Source&lt;/em&gt;</a>" in page.text

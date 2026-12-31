@@ -2,7 +2,7 @@ from pathlib import Path
 
 from app.schemas.reference_data import Dataset, ImportProblem, Observation, ParsedFile
 
-from .readers import number, require, workbook
+from .readers import optional_number, require, workbook
 
 
 def parse(path: Path, dataset: Dataset, year: int | None) -> ParsedFile:
@@ -20,5 +20,7 @@ def parse(path: Path, dataset: Dataset, year: int | None) -> ParsedFile:
                 continue
             name = str(row[country] or "").strip()
             result.record(name)
-            result.rows.append(Observation(dataset.tables[0], name, number(row[tax])))
+            value = optional_number(row[tax])
+            if value is not None:
+                result.rows.append(Observation(dataset.tables[0], name, value))
     return result

@@ -89,7 +89,11 @@ class ReferenceImportService:
         codes = {c.iso_3 for c in countries}
         dataset = parsed.dataset
         if dataset is Dataset.household:
-            direct = {str(int(c.iso_code)): c.iso_3 for c in countries}
+            direct = {
+                str(int(c.iso_code)): c.iso_3
+                for c in countries
+                if c.iso_code and c.iso_code.strip().isdecimal()
+            }
         elif dataset is Dataset.corp_tax:
             direct = {c.name: c.iso_3 for c in countries}
         else:

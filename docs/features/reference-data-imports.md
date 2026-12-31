@@ -107,7 +107,7 @@ The application reads the file with the parser of the dataset. Each file format 
 Each parser reads one identifier for the place of each row: a code or a name.
 
 - The application looks for the identifier in the alias entries of the dataset. An alias entry gives the country of the identifier, or states that the identifier is not a country or territory of the `countries` table.
-- When the dataset has no alias entry for the identifier, the application looks for it in the `countries` table. A three-letter code must equal the three-letter code of a country. A numeric code must equal the numeric code of a country, compared as a number. A name must equal the name of a country.
+- When the dataset has no alias entry for the identifier, the application looks for it in the `countries` table. A three-letter code must equal the three-letter code of a country. A numeric code must equal the numeric code of a country, compared as a number. A country that has no numeric code matches no numeric code. A name must equal the name of a country.
 - When the application finds neither, the identifier is unmatched.
 
 When the file has unmatched identifiers, the application shows them before the report. For each one the administrator selects an entry of the `countries` table, or selects "Not a country or territory". The import continues only when every unmatched identifier has a selection. The application keeps the selections with the upload. It saves them as alias entries of the dataset only when the administrator confirms the import. The next import of the dataset then does not ask again. When the import is cancelled or discarded, the selections go with it, and the next upload asks again.
@@ -159,7 +159,7 @@ The GDP per capita, population growth, and inflation datasets use this parser.
 - The year of a row is `DB Year` minus one. The report of a year holds the data of the year before.
 - `wb_power_install` takes the column `Cost (% of income per capita)` of the topic `Getting electricity`.
 - `wb_power_price` takes the column of the topic `Getting electricity` whose name starts with `Price of electricity (US cents per kWh)`.
-- An empty cell, or a cell with text such as `No Practice`, means no value.
+- The workbook stores its numbers as text. A cell holds a value when its content is a number, stored as text or as a number. An empty cell, or a cell with any other text, means no value. `No Practice` is such a text.
 - For an economy that the reports measure in two cities, the workbook holds a row for each city and a row for the whole economy. The alias entries of the dataset make the import take the row for the whole economy.
 
 One import replaces both tables.
@@ -194,6 +194,7 @@ One import replaces both tables.
 - The file is the Excel workbook of country risk premiums that Aswath Damodaran publishes.
 - The parser reads the sheet `PRS Worksheet`. Its first row holds the column names. The parser takes the columns `Country` and `Tax Rate`.
 - The identifier of a row is `Country`, the name of the country in words.
+- A `Tax Rate` cell holds a value when its content is a number, stored as a number or as text. An empty cell, or a cell with any other text, means no value. The import skips the row.
 
 ## The alias table
 

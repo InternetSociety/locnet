@@ -3,7 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
-from openpyxl import Workbook
+from openpyxl import Workbook, load_workbook
 
 from app.schemas.reference_data import Dataset, ImportProblem
 from app.services.reference_parsers import parse, readers
@@ -186,3 +186,47 @@ def test_password_protected_archive(tmp_path):
     path.write_bytes(data)
     with pytest.raises(ImportProblem, match="format"):
         parse(path, Dataset.gdp, None)
+
+
+def test_electricity_optional_values(tmp_path):
+    path = tmp_path / "power.xlsx"
+    book = load_workbook(FILES / "doing_business.xlsx")
+    sheet = book["All Data"]
+    sheet["AX5"] = "NA"
+    sheet["BK6"] = "unavailable"
+    sheet["AX8"] = 0
+    book.save(path)
+
+    parsed = parse(path, Dataset.doing_business, None)
+    values = {(r.identifier, r.year, r.table): r.value for r in parsed.rows}
+    assert len(values) == 18
+    assert ("AFG", 2019, "wb_power_install") not in values
+    assert values["AFG", 2019, "wb_power_price"] == 18
+    assert ("AFG", 2018, "wb_power_price") not in values
+    assert values["AFG", 2018, "wb_power_install"] == 2448.3
+    assert values["BANG", 2019, "wb_power_install"] == 1745.8
+    assert values["BANG", 2019, "wb_power_price"] == 9.7
+    assert values["BANG", 2018, "wb_power_install"] == 0
+
+
+def test_tax_optional_values(tmp_path):
+    path = tmp_path / "tax.xlsx"
+    book = Workbook()
+    sheet = book.active
+    sheet.title = "PRS Worksheet"
+    sheet.append(["Country", "Tax Rate"])
+    sheet.append(["Brunei", "0.1468"])
+    sheet.append(["Missing", "#N/A"])
+    sheet.append(["Blank", None])
+    sheet.append(["Canada", 0.2614])
+    sheet.append(["Zero", 0])
+    book.save(path)
+
+    parsed = parse(path, Dataset.corp_tax, None)
+    assert parsed.rows_read == 5
+    assert parsed.identifiers == {"Brunei", "Missing", "Blank", "Canada", "Zero"}
+    assert [(r.identifier, r.value) for r in parsed.rows] == [
+        ("Brunei", 0.1468),
+        ("Canada", 0.2614),
+        ("Zero", 0),
+    ]

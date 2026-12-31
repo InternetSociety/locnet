@@ -19,7 +19,7 @@
         {% endif %}
         <!-- Documentation content will be rendered here -->
         {% set sources_link %}<a href="/data-sources?lang={{ selected_language }}">{{ text.sources_title }}</a>{% endset %}
-        {{ documentation_content|replace('[DATA_SOURCES]', sources_link)|safe }}
+        {{ documentation_content|safe|replace('[DATA_SOURCES]', sources_link) }}
     </div>
 </body>
 </html>

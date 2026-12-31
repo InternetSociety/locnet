@@ -1,6 +1,7 @@
 import json
 import shutil
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -45,13 +46,40 @@ def original(tmp_path, monkeypatch):
     return config, path, path.with_name(path.name + ".before-reference-data-imports")
 
 
+def contents(path: Path) -> dict[str, list[tuple]]:
+    with closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as db:
+        tables = db.execute("SELECT name FROM sqlite_master WHERE type='table'")
+        return {
+            name: db.execute(f'SELECT * FROM "{name}" ORDER BY rowid').fetchall()
+            for (name,) in tables
+        }
+
+
+def test_backup_includes_committed_wal_changes(original):
+    config, path, backup = original
+    backup.write_bytes(b"outdated backup")
+    with closing(sqlite3.connect(path)) as writer:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone() == ("wal",)
+        writer.execute("PRAGMA wal_autocheckpoint=0")
+        writer.execute("UPDATE wb_gdp_cap SET cy2023=12345 WHERE iso_3='NZL'")
+        writer.commit()
+        before = contents(path)
+        command.upgrade(config, "head")
+        with closing(sqlite3.connect(backup)) as snapshot:
+            assert snapshot.execute("PRAGMA integrity_check").fetchone() == ("ok",)
+            assert snapshot.execute(
+                "SELECT cy2023 FROM wb_gdp_cap WHERE iso_3='NZL'"
+            ).fetchone() == (12345,)
+        assert contents(backup) == before
+
+
 def test_backup(original):
     config, path, backup = original
     with sqlite3.connect(path) as db:
         db.execute("update wb_gdp_cap set cy2023=0 where iso_3='NZL'")
-    before = path.read_bytes()
+    before = contents(path)
     command.upgrade(config, "head")
-    assert backup.read_bytes() == before
+    assert contents(backup) == before
     with sqlite3.connect(path) as db:
         assert db.execute(
             "select value from wb_gdp_cap where iso_3='NZL' and year=2023"
@@ -170,3 +198,84 @@ def test_migrated_defaults_and_text(original, custom):
                 assert db.execute("select en,es from text where element=?", (key,)).fetchall() == [
                     (en, es)
                 ]
+
+
+def test_duplicate_country_rows(original):
+    config, path, _ = original
+    with sqlite3.connect(path) as db:
+        db.execute("UPDATE wb_gdp_cap SET cy2021=NULL WHERE iso_3='ALB'")
+        db.execute("INSERT INTO wb_gdp_cap (iso_3, cy2021, cy2023) VALUES ('ALB', 200, 300)")
+        db.execute("INSERT INTO undesa_labour_share_gdp (GeoAreaCode, cy2024) VALUES (8, 60)")
+        db.execute(
+            "INSERT INTO damodaran_risk (iso_3, corp_tax_rate) VALUES ('ALB', 0.4), ('BRN', 0.5)"
+        )
+    command.upgrade(config, "head")
+    with sqlite3.connect(path) as db:
+        gdp = dict(db.execute("SELECT year, value FROM wb_gdp_cap WHERE iso_3='ALB'"))
+        assert 2021 not in gdp
+        assert round(gdp[2023], 4) == 8575.1711
+        assert db.execute(
+            "SELECT year, value FROM ilo_labour_share WHERE iso_3='ALB'"
+        ).fetchall() == [(2024, 47.3)]
+        tax = dict(db.execute("SELECT iso_3, corp_tax_rate FROM damodaran_corp_tax"))
+        assert tax["ALB"] == 0.15
+        assert tax["BRN"] == 0.1468
+
+
+@pytest.mark.parametrize("empty", [None, ""])
+def test_duplicate_age_and_empty_values(original, empty):
+    config, path, _ = original
+    with sqlite3.connect(path) as db:
+        db.executemany(
+            "INSERT INTO unpop_2024 (iso_3, AgeStart, Value) VALUES ('ALB', ?, ?)",
+            [(0, 5), (empty, 42), (101, empty)],
+        )
+        db.executemany(
+            "INSERT INTO un_hh_size (iso_code, ref_date, avg_size) VALUES (56, ?, ?)",
+            [(empty, 2.5), (1900000000, empty)],
+        )
+        db.execute("UPDATE damodaran_risk SET corp_tax_rate=? WHERE iso_3='ALB'", (empty,))
+        db.execute("UPDATE wb_gdp_cap SET cy2022=?, cy2023=0 WHERE iso_3='ALB'", (empty,))
+    command.upgrade(config, "head")
+    with sqlite3.connect(path) as db:
+        ages = db.execute(
+            "SELECT age_start,age_end,people FROM unpop WHERE iso_3='ALB' ORDER BY age_start"
+        ).fetchall()
+        assert len(ages) == 21
+        assert ages[0] == (0, 4, 138029)
+        assert ages[-1][:2] == (100, None)
+        assert db.execute(
+            "SELECT avg_size FROM un_hh_size WHERE iso_3='BEL' ORDER BY ref_date DESC,id"
+        ).fetchall() == [(2.32,), (2.36,), (2.36,), (2.4,)]
+        assert db.execute("SELECT * FROM damodaran_corp_tax WHERE iso_3='ALB'").fetchone() is None
+        assert db.execute(
+            "SELECT year,value FROM wb_gdp_cap WHERE iso_3='ALB' AND year>=2022"
+        ).fetchall() == [(2023, 0)]
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_omission_log(original, caplog, extra):
+    config, path, _ = original
+    if extra:
+        with sqlite3.connect(path) as db:
+            db.execute("INSERT INTO wb_gdp_cap (iso_3,cy2020,cy2023) VALUES ('ALB', 1, 2)")
+            db.execute("INSERT INTO un_hh_size (iso_code,ref_date,avg_size) VALUES (56,123,NULL)")
+            db.execute("INSERT INTO unpop_2024 (iso_3,AgeStart,Value) VALUES ('ALB',101,NULL)")
+            db.execute("INSERT INTO damodaran_risk (iso_3,corp_tax_rate) VALUES ('ALB', 0.4)")
+            db.execute("INSERT INTO undesa_labour_share_gdp (GeoAreaCode,cy2024) VALUES (8, 60)")
+    caplog.set_level("INFO", logger="alembic")
+    command.upgrade(config, "head")
+    # Count source rows once, including unknown codes and countries with no annual value.
+    expected = {
+        "wb_gdp_cap": 57 + extra,
+        "wb_pop_growth": 51,
+        "imf_inf_2024": 83,
+        "wb_power_install": 1,
+        "wb_power_price": 1,
+        "undesa_labour_share_gdp": extra,
+        "unpop_2024": 21 + extra,
+        "un_hh_size": 2 + extra,
+        "damodaran_risk": extra,
+    }
+    for source, omitted in expected.items():
+        assert f"Source rows omitted from {source}: {omitted}" in caplog.messages

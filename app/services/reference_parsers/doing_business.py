@@ -2,7 +2,7 @@ from pathlib import Path
 
 from app.schemas.reference_data import Dataset, ImportProblem, Observation, ParsedFile
 
-from .readers import integer, number, require, workbook
+from .readers import integer, optional_number, require, workbook
 
 
 def parse(path: Path, dataset: Dataset, year: int | None) -> ParsedFile:
@@ -34,8 +34,7 @@ def parse(path: Path, dataset: Dataset, year: int | None) -> ParsedFile:
             result.record(key)
             y = integer(row[date]) - 1
             for table, index in columns.items():
-                cell = row[index]
-                if cell in (None, "", "No Practice"):
-                    continue
-                result.rows.append(Observation(table, key, number(cell), y))
+                value = optional_number(row[index])
+                if value is not None:
+                    result.rows.append(Observation(table, key, value, y))
     return result

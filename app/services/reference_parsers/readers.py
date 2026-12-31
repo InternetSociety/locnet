@@ -79,6 +79,18 @@ def number(value: object) -> float:
     return result
 
 
+def optional_number(value: object) -> float | None:
+    """Electricity and tax workbooks use nonnumeric text for missing values."""
+    if value is None:
+        return None
+    try:
+        return number(value)
+    except ImportProblem:
+        if isinstance(value, str):
+            return None
+        raise
+
+
 def integer(value: object) -> int:
     result = number(value)
     if not result.is_integer():

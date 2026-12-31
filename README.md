@@ -176,9 +176,11 @@ Allow a 100 MB request body at the reverse proxy for `POST /admin/reference-data
 The limit includes form fields and multipart overhead. Other requests retain the 1 MB limit.
 LocNet stops reading files that expand beyond 300 MB.
 
-Before the reference data migration, stop other database writers and make sure the runtime directory has space
-for a copy of the database. The migration creates `runtime/app.db.before-reference-data-imports` beside
-`runtime/app.db`. An unwritable backup stops the migration. Alembic cannot downgrade this change.
+Before changing any tables, the reference data migration uses SQLite's online backup to take a consistent
+snapshot, even if the database editor is writing to the database. Allow space in the runtime directory for
+a full copy alongside any earlier backup. The completed snapshot replaces
+`runtime/app.db.before-reference-data-imports`. If the backup fails, the migration stops without changing
+the database. Alembic cannot downgrade this change.
 
 To restore, stop the application and the database editor. Preserve the current database and any SQLite sidecar
 files together in a separate backup directory. Copy `runtime/app.db.before-reference-data-imports` back to

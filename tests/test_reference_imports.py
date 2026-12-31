@@ -7,6 +7,7 @@ from app.repositories.reference_data import ReferenceRepository
 from app.schemas.reference_data import (
     Dataset,
     ImportProblem,
+    ImportReport,
     MappingRequest,
     Observation,
     ParsedFile,
@@ -180,3 +181,21 @@ async def test_mapping_cannot_change_under_an_open_report(service, database_sess
         await service.map_places(ds, pending.id, {"ROM": "NZL"})
     await service.confirm(ds, pending.id, "admin@example.com")
     assert (await service.repository.aliases(ds))["ROM"] == "ROU"
+
+
+@pytest.mark.parametrize("code", ["", None, "not assigned"])
+async def test_household_preview_missing_numeric_codes(service, database_session, code):
+    await database_session.execute(
+        text("UPDATE countries SET iso_code=:code WHERE iso_3='NZL'"), {"code": code}
+    )
+    parsed = parse(FILES / "households.xlsx", Dataset.household, None)
+    report = await service.preview(parsed, {})
+    assert isinstance(report, ImportReport)
+    assert [row.identifier for row in report.rows] == ["AFG", "AFG", "BEL", "BEL"]
+    assert report.tables["un_hh_size"].without_value == 245
+
+    parsed.identifiers.add("0")
+    mapping = await service.preview(parsed, {})
+    assert isinstance(mapping, MappingRequest)
+    assert mapping.identifiers == ["0"]
+    assert "NZL" in {country.iso_3 for country in mapping.countries}

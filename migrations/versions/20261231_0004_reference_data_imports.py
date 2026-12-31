@@ -1,7 +1,9 @@
 """Back up and normalise runtime reference data and record its releases."""
 
 import json
-import shutil
+import logging
+import sqlite3
+from contextlib import closing
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -509,15 +511,29 @@ def _paths() -> tuple[Path, Path]:
 
 def _backup() -> None:
     path, backup = _paths()
-    with NamedTemporaryFile(dir=path.parent, delete=False, delete_on_close=False) as tmp:
+    with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         copy = Path(tmp.name)
-        try:
-            with path.open("rb") as source:
-                shutil.copyfileobj(source, tmp)
-            tmp.close()
-            copy.replace(backup)
-        finally:
-            copy.unlink(missing_ok=True)
+    try:
+        with (
+            closing(sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True)) as source,
+            closing(sqlite3.connect(copy)) as destination,
+        ):
+            source.backup(destination)
+        copy.replace(backup)
+    finally:
+        copy.unlink(missing_ok=True)
+
+
+def _finish_move(db: sa.Connection, source: str, target: str, old: str) -> None:
+    # A single source row can supply several years in the destination.
+    retained = "COUNT(DISTINCT iso_3)" if target in YEAR_TABLES else "COUNT(*)"
+    omitted = db.exec_driver_sql(
+        f"SELECT (SELECT COUNT(*) FROM {old}) - (SELECT {retained} FROM {target})"
+    ).scalar_one()
+    logging.getLogger("alembic.reference_data").info(
+        "Source rows omitted from %s: %d", source, omitted
+    )
+    db.exec_driver_sql(f"DROP TABLE {old}")
 
 
 def _move_tables(db: sa.Connection) -> None:
@@ -526,37 +542,43 @@ def _move_tables(db: sa.Connection) -> None:
         sql(f"ALTER TABLE {source} RENAME TO old_{table}")
         sql(f"""CREATE TABLE {table} (id INTEGER PRIMARY KEY, iso_3 TEXT NOT NULL,
             year INTEGER NOT NULL, value REAL NOT NULL, UNIQUE(iso_3,year))""")
-        match = (
-            "CAST(c.iso_code AS INTEGER)=s.GeoAreaCode"
-            if table == "ilo_labour_share"
-            else "c.iso_3=s.iso_3"
-        )
+        if table == "ilo_labour_share":
+            key, match = "GeoAreaCode", "CAST(c.iso_code AS INTEGER)=s.GeoAreaCode"
+        else:
+            key, match = "iso_3", "c.iso_3=s.iso_3"
         for year in range(first, last + 1):
             sql(f"""INSERT INTO {table}(iso_3,year,value)
                 SELECT c.iso_3,{year},s.cy{year} FROM old_{table} s
-                JOIN countries c ON {match} WHERE s.cy{year} IS NOT NULL""")
-        sql(f"DROP TABLE old_{table}")
+                JOIN countries c ON {match}
+                WHERE s.rowid IN (SELECT MIN(rowid) FROM old_{table} GROUP BY {key})
+                AND TRIM(s.cy{year}) <> ''""")
+        _finish_move(db, source, table, f"old_{table}")
 
     sql("""CREATE TABLE unpop (id INTEGER PRIMARY KEY, iso_3 TEXT NOT NULL,
         age_start INTEGER NOT NULL, age_end INTEGER, people REAL NOT NULL,
         UNIQUE(iso_3,age_start))""")
     sql("""INSERT INTO unpop(iso_3,age_start,age_end,people)
         SELECT iso_3,AgeStart,NULLIF(AgeEnd,'null'),Value FROM unpop_2024
-        WHERE iso_3 IN (SELECT iso_3 FROM countries)""")
-    sql("DROP TABLE unpop_2024")
+        WHERE iso_3 IN (SELECT iso_3 FROM countries)
+        AND rowid IN (SELECT MIN(rowid) FROM unpop_2024 GROUP BY iso_3, AgeStart)
+        AND TRIM(AgeStart) <> '' AND TRIM(Value) <> ''""")
+    _finish_move(db, "unpop_2024", "unpop", "unpop_2024")
     sql("ALTER TABLE un_hh_size RENAME TO old_un_hh_size")
     sql("""CREATE TABLE un_hh_size (id INTEGER PRIMARY KEY, iso_3 TEXT NOT NULL,
         data_source TEXT, ref_date INTEGER NOT NULL, avg_size REAL NOT NULL)""")
     sql("""INSERT INTO un_hh_size(iso_3,data_source,ref_date,avg_size)
         SELECT c.iso_3,s.data_source,s.ref_date,s.avg_size FROM old_un_hh_size s
-        JOIN countries c ON CAST(c.iso_code AS INTEGER)=s.iso_code ORDER BY s.rowid""")
-    sql("DROP TABLE old_un_hh_size")
+        JOIN countries c ON CAST(c.iso_code AS INTEGER)=s.iso_code
+        WHERE TRIM(s.ref_date) <> '' AND TRIM(s.avg_size) <> '' ORDER BY s.rowid""")
+    _finish_move(db, "un_hh_size", "un_hh_size", "old_un_hh_size")
     sql("""CREATE TABLE damodaran_corp_tax(id INTEGER PRIMARY KEY,
         iso_3 TEXT NOT NULL UNIQUE, corp_tax_rate REAL NOT NULL)""")
     sql("""INSERT INTO damodaran_corp_tax(iso_3,corp_tax_rate)
-        SELECT iso_3,corp_tax_rate FROM damodaran_risk WHERE corp_tax_rate IS NOT NULL
-        AND iso_3 IN (SELECT iso_3 FROM countries)""")
-    sql("DROP TABLE damodaran_risk")
+        SELECT iso_3,corp_tax_rate FROM damodaran_risk
+        WHERE iso_3 IN (SELECT iso_3 FROM countries)
+        AND rowid IN (SELECT MIN(rowid) FROM damodaran_risk GROUP BY iso_3)
+        AND TRIM(corp_tax_rate) <> ''""")
+    _finish_move(db, "damodaran_risk", "damodaran_corp_tax", "damodaran_risk")
     db.execute(
         sa.text("""UPDATE damodaran_corp_tax SET corp_tax_rate=:rate
         WHERE iso_3=:code AND abs(corp_tax_rate-:seed)<1e-12"""),
