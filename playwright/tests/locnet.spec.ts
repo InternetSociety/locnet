@@ -84,6 +84,16 @@ test("can use example data and generate output", async ({ page }) => {
   await page.getByTestId("expert_opt").click();
   await page.getByTestId("net_elements").click();
 
+  await expect(page.getByTestId("hh_income_week")).toBeVisible();
+  await expect(page.getByTestId("wacc")).toBeVisible();
+  await expect(page.getByTestId("users_per_household")).toHaveAttribute(
+    "readonly",
+    "",
+  );
+  for (const key of ["area_sqkm", "households_total", "debt_proportion"]) {
+    await expect(page.getByTestId(key)).toHaveCount(0);
+  }
+
   const locnetEntries = Object.entries(locnetModel);
 
   for (let i = 0; i < locnetEntries.length; i++) {
@@ -99,8 +109,6 @@ test("can use example data and generate output", async ({ page }) => {
         // and assert that we've handled ALL keys
         break;
       case "model_version":
-      case "area_sqkm":
-      case "households_total":
       case "users_per_household":
       case "paf_usd_hour":
         // uneditable field
@@ -138,7 +146,6 @@ test("can use example data and generate output", async ({ page }) => {
       case "opex_subsidy":
       case "ue_subsidy":
       case "finance_cost":
-      case "debt_proportion":
       case "wacc":
       case "corp_tax":
       case "spectrum_licence_fee":

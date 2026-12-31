@@ -14,8 +14,6 @@ import {
   newBlankBackhaulLink,
   newBlankLocation,
   newBlankNetworkType,
-  calculateLocationsAreaSqKm,
-  calculateOverrideHouseholds,
   towerTypesDataFromDOM,
 } from '../form/NodeTypes/NetworkElements.utils';
 import type { NetworkElement } from '../form/NodeTypes/NetworkElements';
@@ -92,15 +90,20 @@ export const locnetModelToBuilderInput = (
   }
 
   const model = removeSoftDeletes(locNetModel);
-  const modelWithoutLegacyProfiles = { ...model };
-  delete (modelWithoutLegacyProfiles as Record<string, unknown>).terrain_type;
-  delete (modelWithoutLegacyProfiles as Record<string, unknown>).vegetation_type;
+  const input = { ...model };
+  for (const key of [
+    'terrain_type',
+    'vegetation_type',
+    'area_sqkm',
+    'households_total',
+    'debt_proportion',
+  ]) {
+    delete (input as Record<string, unknown>)[key];
+  }
 
   return {
-    ...modelWithoutLegacyProfiles,
+    ...input,
     model_version: 2,
-    area_sqkm: calculateLocationsAreaSqKm(model.locations ?? []),
-    households_total: calculateOverrideHouseholds(model.locations ?? []),
     locations: model.locations?.map(networkElementToLocationData) ?? [],
   };
 };

@@ -220,7 +220,6 @@ export type Body_post_handler__post = {
 
 export type BuilderInput = {
   model_version?: number;
-  area_sqkm?: number | null;
   battery_age_derating: number;
   battery_cost_watt_hour: number;
   battery_dod: number;
@@ -243,7 +242,6 @@ export type BuilderInput = {
   traffic_growth: number;
   users_per_household: number;
   year_1_traffic: number;
-  households_total?: number | null;
   hh_size?: number | null;
   pop_growth_rate?: number | null;
   hh_income_week: number;
@@ -258,7 +256,6 @@ export type BuilderInput = {
   opex_subsidy?: number | null;
   ue_subsidy?: number | null;
   finance_cost?: number | null;
-  debt_proportion?: number | null;
   wacc: number;
   corp_tax?: number | null;
   spectrum_licence_fee: number;

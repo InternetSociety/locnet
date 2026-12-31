@@ -57,12 +57,9 @@ export const RenderCategoryTableForm = ({
         const cell2Id = [formPath, 'rows', index + 1, 'cells', '2'].join('.');
 
         // https://trello.com/c/eiyqWXZ1/168-household-calculatorjs
-        const isReadOnly = [
-          'area_sqkm',
-          'households_total',
-          'users_per_household',
-          'paf_usd_hour',
-        ].includes(selectedCategory.variable);
+        const isReadOnly = ['users_per_household', 'paf_usd_hour'].includes(
+          selectedCategory.variable,
+        );
 
         const defaultNeedsConfirmation =
           !isReadOnly && Boolean(selectedCategory.noDefault);

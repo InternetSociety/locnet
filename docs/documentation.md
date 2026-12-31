@@ -218,10 +218,7 @@ This figure defines what a user would expect to pay for an Internet-capable smar
 ##### 2.3.6.9 Cost of Finance
 This is the interest rate on the proportion of Capex that is funded by debt. This may or may not be lower in the case of community provision compared to commercial provision.
 
-##### 2.3.6.10 Proportion of Capital funded by Debt
-This figure describes how much money has been borrowed in order to build the network, as a percent of overall CapEx.
-
-##### 2.3.6.11 Weighted Average Cost of Capital
+##### 2.3.6.10 Weighted Average Cost of Capital
 The required return on the project, or target Weighted Average Cost of Capital (WACC) as a percent. The required rate may be lower for community provision than for commercial provision.
 
 WACC is defined as the average rate a company pays to finance its assets. It is calculated by averaging the cost of each capital source (debt and equity), weighted by the proportion of each source. WACC incorporates the fact that the two sources of business funding: equity and debt, both require a return for providing capital. The return to equity is dividends and the return to debt is interest. Different businesses are funded by different ratios of equity and debt and WACC takes into account the cost to the business of both of these sources of funding and the ratio in which they are used. WACC is a key factor in many business decisions, including pricing, investment evaluation, and strategic planning.
@@ -239,22 +236,22 @@ For the purposes of the model, the target WACC should be used. This value is imp
 
 This cost of financing needs to be added to the other OpEx, and CapEx costs associated with the solution and it therefore forms a component of the overall costs that need to be covered by subscriber revenues. Therefore, a higher target WACC will imply a higher subscription fee.
 
-##### 2.3.6.12 Expected Inflation
+##### 2.3.6.11 Expected Inflation
 Inflation is used throughout the demand and financial model. The default figure of 3% should be adjusted for the local market.
 
-##### 2.3.6.13 Corporate Tax Rate
+##### 2.3.6.12 Corporate Tax Rate
 For community operators, this is set by default to 0, and for commercial operators a rate depending on the country selected. If a commercial operator is being modelled, make sure to set this figure appropriately.
 
-##### 2.3.6.14 Initial Spectrum Licence Fee
+##### 2.3.6.13 Initial Spectrum Licence Fee
 Any fees to use spectrum over the life of the project should be included here, in USD.
 
-##### 2.3.6.15 Other Operational Expenses
+##### 2.3.6.14 Other Operational Expenses
 This cost category covers office costs and overheads. It’s expressed as a percentage of other labour costs above. Community provision may have a lower value than corporate provision because of voluntary contribution of labour by community members.
 
-##### 2.3.6.16 Margin on Operating Cost
+##### 2.3.6.15 Margin on Operating Cost
 This category allows any differences in required margin on operating costs between commercial and community provision to be accommodated in the model. Note that this margin is on OpEx only.
 
-##### 2.3.6.17 Cost Discount for Community Operators
+##### 2.3.6.16 Cost Discount for Community Operators
 For a variety of reasons, the cost of capital equipment may be lower for community provision than for commercial provision. The discount of the cost of capital equipment for community provision compared to commercial is expressed here as a percentage discount. If, for example, the type and cost of capital used for community provision was exactly the same as for commercial provision, this discount would be set to zero. If the equipment for the network were grant-funded, it would be set to 100.
 
 #### 2.3.7 Expert Options: General Options

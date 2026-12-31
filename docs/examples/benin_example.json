@@ -1,6 +1,5 @@
 {
   "model_version": 2,
-  "area_sqkm": 0.79,
   "battery_age_derating": 0.5,
   "battery_cost_watt_hour": 0.3,
   "battery_dod": 80,
@@ -51,7 +50,6 @@
   "traffic_growth": 25,
   "users_per_household": 4.73,
   "year_1_traffic": 10,
-  "households_total": 0,
   "hh_size": 5.2,
   "pop_growth_rate": 2.5,
   "hh_income_week": 50.3,
@@ -66,7 +64,6 @@
   "opex_subsidy": 0,
   "ue_subsidy": 0,
   "finance_cost": 5,
-  "debt_proportion": 0,
   "wacc": 6,
   "corp_tax": 0,
   "spectrum_licence_fee": 0,

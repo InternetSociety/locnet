@@ -29,8 +29,6 @@ import {
   newLocationName,
   techDataFromDOM,
   towerDetailsDataFromDOM,
-  calculateLocationsAreaSqKm,
-  calculateOverrideHouseholds,
 } from './NetworkElements.utils';
 import { Text } from '../Intl';
 import { useIntlIdOrText } from '../Intl.utils';
@@ -115,11 +113,7 @@ export type NetworkLocations = z.infer<typeof NetworkElementsSchema>;
 type Props = NodeProps<NetworkLocations>;
 
 export const RenderNetworkElements = ({ node, formPath }: Props) => {
-  const {
-    useFormAndModel,
-    useWatchFormByNodeType,
-    setModelAndFormByModelRoot,
-  } = useStaticFormTsContext();
+  const { useFormAndModel, useWatchFormByNodeType } = useStaticFormTsContext();
   const boundsData = useBoundsData();
   const locationsId = formPathJoin<NetworkLocations>(formPath, 'locations');
   const networkLocationsCountRef = useRef<HTMLInputElement>(null);
@@ -129,17 +123,6 @@ export const RenderNetworkElements = ({ node, formPath }: Props) => {
     node.locations,
   );
   const locationsCountId = `${locationsId}.length`;
-
-  useEffect(() => {
-    setModelAndFormByModelRoot(
-      'area_sqkm',
-      calculateLocationsAreaSqKm(networkLocations),
-    );
-    setModelAndFormByModelRoot(
-      'households_total',
-      calculateOverrideHouseholds(networkLocations),
-    );
-  }, [networkLocations, setModelAndFormByModelRoot]);
 
   const technologies = useWatchFormByNodeType('Technologies');
   const hasSelectedTechnology =
