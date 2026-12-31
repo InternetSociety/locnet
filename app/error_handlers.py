@@ -1,8 +1,10 @@
 import logging
 
 from fastapi import Request, status
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 
+from app.routers.reference_data import render
+from app.schemas.reference_data import ImportProblem
 from app.services.users import (
     ApiAccessAlreadyEnabled,
     ApiAccessNotEnabled,
@@ -64,3 +66,11 @@ async def unknown_country_handler(request: Request, error: Exception) -> JSONRes
 
 async def place_search_unavailable_handler(request: Request, error: Exception) -> JSONResponse:
     return JSONResponse({"detail": "Place search is not available."}, status.HTTP_502_BAD_GATEWAY)
+
+
+async def import_problem_handler(request: Request, error: Exception) -> HTMLResponse:
+    assert isinstance(error, ImportProblem)
+    values = {}
+    if request.method == "GET" and error.element != "refdata_error_expired":
+        values["upload_id"] = request.path_params["upload_id"]
+    return render(request, "reference_review", 400, error=error.element, **values)

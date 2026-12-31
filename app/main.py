@@ -21,16 +21,20 @@ from app.dependencies import (
     CurrentSessionUser,
     DataRepositoryDependency,
     get_current_api_principal,
+    get_upload_store,
+    reference_navigation,
 )
 from app.error_handlers import (
     facility_only_network_error_handler,
+    import_problem_handler,
     place_search_unavailable_handler,
     unknown_country_handler,
     user_service_error_handler,
 )
 from app.middleware import RequestSizeLimit
-from app.routers import auth, database_admin, lookups, users
+from app.routers import auth, database_admin, lookups, reference_data, users
 from app.routers.builder import router as builder_router
+from app.schemas.reference_data import ImportProblem
 from app.security import new_csrf_token, require_api_csrf, set_csrf_cookie
 from app.services.maps import PlaceSearchUnavailable, UnknownCountryError
 from app.services.network_validation import FacilityOnlyNetworkError
@@ -116,8 +120,13 @@ def render_faq_document(filename: str) -> str:
 async def lifespan(_: FastAPI):
     if not settings.jwt_secret.get_secret_value():
         raise RuntimeError("JWT_SECRET must be configured")
-    yield
-    await engine.dispose()
+    cleanup = asyncio.create_task(get_upload_store().cleanup_loop())
+    try:
+        yield
+    finally:
+        cleanup.cancel()
+        await asyncio.gather(cleanup, return_exceptions=True)
+        await engine.dispose()
 
 
 ui_router = APIRouter()
@@ -319,7 +328,7 @@ async def health_check():
     return {"status": "ok"}
 
 
-@ui_router.get("/docs", include_in_schema=False)
+@ui_router.get("/docs", include_in_schema=False, dependencies=[Depends(reference_navigation)])
 async def api_documentation(request: Request, current_user: CurrentSessionUser):
     if current_user is None:
         return RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
@@ -335,6 +344,10 @@ async def api_documentation(request: Request, current_user: CurrentSessionUser):
             '<a href="/manage-users" style="color:#000;background:#fff;'
             "border:1px solid #ccc;border-radius:4px;padding:.5em .75em;"
             'text-decoration:none">Admin Panel</a>'
+            f'<a href="/admin/reference-data?lang={request.state.nav_lang}" '
+            'style="color:#000;background:#fff;border:1px solid #ccc;'
+            'border-radius:4px;padding:.5em .75em;text-decoration:none">'
+            f"{escape(request.state.nav_title)}</a>"
         )
     navigation = (
         '<nav style="display:flex;align-items:center;gap:1rem;padding:.75rem 1rem;'
@@ -410,8 +423,10 @@ def create_app() -> FastAPI:
         dependencies=web_dependencies,
     )
     application.include_router(auth.router)
-    application.include_router(users.router)
+    application.include_router(users.router, dependencies=[Depends(reference_navigation)])
+    application.add_exception_handler(ImportProblem, import_problem_handler)
     application.include_router(database_admin.router)
+    application.include_router(reference_data.router)
     application.include_router(ui_router)
     application.add_exception_handler(FacilityOnlyNetworkError, facility_only_network_error_handler)
     application.add_exception_handler(UserServiceError, user_service_error_handler)

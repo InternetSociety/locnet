@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}{{ text.refdata_title }} | LocNet{% endblock %}
+{% block head %}
+<style>
+  * { box-sizing: border-box }
+  body { line-height: 1.5; margin: 0 }
+  h1, h2, h3 { line-height: 1.25; margin: 0 0 .7rem }
+  h1 { font-size: 1.8rem }
+  h2 { font-size: 1.3rem }
+  h3 { font-size: 1rem; margin-top: 1rem }
+  a { color: #075b78 }
+  .app-main { margin-top: 1rem; border-top: 1px solid #c8ced1 }
+  section, .alert { background: white; padding: 1.25rem; margin: 1rem 0; border: 1px solid #ccd4d7; border-radius: .4rem }
+  .alert-danger { color: #842029; background: #f8d7da }
+  .alert-success { color: #0f5132; background: #d1e7dd }
+  .app-main form, .actions, .heading { display: flex; gap: .85rem; align-items: end; flex-wrap: wrap }
+  .heading { justify-content: space-between; align-items: baseline }
+  .upload { border-top: 1px solid #dee4e6; margin-top: 1rem; padding-top: 1rem }
+  label { display: grid; font-weight: 600; gap: .35rem; min-width: 0; flex: 1 1 14rem }
+  label.year { flex: 0 1 10rem }
+  input, select { width: 100%; font: inherit; font-weight: 400; padding: .45rem; border-radius: .25rem; border: 1px solid #89989d }
+  .app-button.primary { background: #075b78; color: white; border-color: #075b78 }
+  .app-button.primary:hover { background: #03415b }
+  .app-main form, dl { margin-bottom: 0 }
+  summary { cursor: pointer; color: #075b78; margin-top: 1rem }
+  dl { display: grid; grid-template-columns: minmax(10rem, 1fr) 2fr; gap: .3rem 1rem; margin-top: .5rem }
+  dt { color: #44565f }
+  dd { margin: 0; overflow-wrap: anywhere }
+  code { font-size: .9rem; color: #344d58; overflow-wrap: anywhere }
+  .scroll { overflow-x: auto }
+  table { border-collapse: collapse; width: 100%; text-align: left }
+  th, td { border-bottom: 1px solid #ddd; padding: .8rem; vertical-align: top; overflow-wrap: anywhere }
+  thead { background: #edf4f6 }
+  tr:last-child td { border: 0 }
+  @media(max-width: 640px) {
+    dl { grid-template-columns: 1fr }
+    dt { margin-top: .45rem }
+    .app-main form { align-items: stretch; flex-direction: column }
+    label, label.year { flex: auto }
+  }
+</style>
+{% endblock %}
+
+{% macro years(values) -%}
+  {{ values|unique|join('–') if values else '—' }}
+{%- endmacro %}
+
+{% macro release(entry, earlier=false) %}
+<dl>
+  {% if earlier %}<dt>{{ text.refdata_release_label }}</dt><dd>{{ entry.label }}</dd>{% endif %}
+  {% for table, facts in entry.stats.items() %}
+    <dt><code>{{ table }}</code></dt>
+    <dd>{{ text.refdata_rows }} · {{ facts.rows }}
+      {% if facts.years %} / {{ text.refdata_data_years }} · {{ years(facts.years) }}{% endif %}</dd>
+  {% endfor %}
+  <dt>{{ text.refdata_imported_at }}</dt>
+  {% if entry.imported_at %}
+    <dd>{{ entry.imported_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</dd>
+    <dt>{{ text.refdata_imported_by }}</dt><dd>{{ entry.email }}</dd>
+    <dt>{{ text.refdata_file_name }}</dt><dd>{{ entry.filename }}</dd>
+    <dt>{{ text.refdata_checksum }}</dt><dd><code>{{ entry.checksum }}</code></dd>
+  {% else %}
+    <dd>{{ text.refdata_included }}</dd>
+  {% endif %}
+</dl>
+{% endmacro %}
+
+{% block content %}
+  <div class="heading">
+    <h1>{{ text.refdata_title }}</h1>
+    <a href="/data-sources?lang={{ lang }}">{{ text.sources_title }}</a>
+  </div>
+  {% if done %}<div class="alert alert-success" role="status">{{ text.refdata_done }}</div>{% endif %}
+  {% for source, entries in history.items() %}
+    <section aria-labelledby="{{ source.name }}">
+      <h2 id="{{ source.name }}">{{ text['refdata_ds_' ~ source.name] }}</h2>
+      <dl>
+        <dt>{{ text.refdata_release_in_use }}</dt><dd>{{ entries[0].label }}</dd>
+        <dt>{{ text.refdata_publisher_file }}</dt><dd>{{ source.publisher }} · <code>{{ source.filename }}</code></dd>
+      </dl>
+      {{ release(entries[0]) }}
+      {% if entries|length > 1 %}
+        <details>
+          <summary>{{ text.refdata_earlier_imports }}</summary>
+          {% for entry in entries[1:] %}{{ release(entry, true) }}{% endfor %}
+        </details>
+      {% endif %}
+      <form class="upload" method="post" enctype="multipart/form-data"
+            action="/admin/reference-data/{{ source.name }}/upload?lang={{ lang }}">
+        <label>{{ text.refdata_release_label }}<input type="text" name="label" required></label>
+        {% if source.name == 'population' %}
+          <label class="year">{{ text.refdata_data_year }}<input type="number" name="year" value="{{ year }}" required></label>
+        {% endif %}
+        <label>{{ text.refdata_file }}<input type="file" name="file" required></label>
+        <button class="app-button primary" type="submit">{{ text.refdata_upload }}</button>
+      </form>
+    </section>
+  {% endfor %}
+  <section><h2>countries</h2>{{ text.refdata_no_import }}</section>
+{% endblock %}

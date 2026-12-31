@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ selected_language }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -18,7 +18,8 @@
         </nav>
         {% endif %}
         <!-- Documentation content will be rendered here -->
-        {{ documentation_content|safe }}
+        {% set sources_link %}<a href="/data-sources?lang={{ selected_language }}">{{ text.sources_title }}</a>{% endset %}
+        {{ documentation_content|safe|replace('[DATA_SOURCES]', sources_link) }}
     </div>
 </body>
 </html>

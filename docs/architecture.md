@@ -134,7 +134,8 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 * The application must read the public host name only from the `Host` header. It must ignore the `X-Forwarded-Host` header.
 * The application must read the public scheme from the `X-Forwarded-Proto` header. When the header is absent, it uses the scheme of the request.
 * The setting `MAP_PUBLIC_BASE_URL` can hold the public address of the map-tile routes. When it is set, it takes precedence over the headers for that address. It must be the address of the pages of the application.
-* The application must reject a request body larger than 1 MB with HTTP 413. This limit applies to every route.
+* The application must reject a request body larger than 1 MB with HTTP 413. This limit applies to every route except the upload route of the reference data imports.
+* The upload route of the reference data imports must reject a request body larger than 100 MB with HTTP 413. A reverse proxy in front of the application must allow a request body of 100 MB for that route.
 
 ### Local SQLite data
 
@@ -194,6 +195,8 @@ Never return a raw ORM model or an untyped dictionary from an API route.
 | `POST` | `/users/{user_id}/toggle-admin` | Administrator | Role change. |
 | `POST` | `/users/{user_id}/delete` | Administrator | User deletion. |
 | Any | `/admin/database/*` | Administrator session | sqlite-web editor for allowlisted application-data tables, served through the application. |
+| `GET`, `POST` | `/admin/reference-data`, `/admin/reference-data/*` | Administrator session | Reference data page and the steps of a reference data import. |
+| `GET` | `/data-sources` | Public | Releases of the reference data that the server uses. |
 | Any | `/api/*` | Active API-enabled normal user's persistent token | External application API response. |
 | Any | `/web/api/*` | Public | Browser application service response, excluded from OpenAPI. |
 
@@ -242,6 +245,24 @@ explicit allowlist of application-data tables. Authentication tables and credent
 are never exposed. The sqlite-web wrapper blocks query, schema, index, trigger,
 attach, detach, and other DDL operations at both route and SQLite-authorizer levels.
 Schema changes remain Alembic-only.
+
+### Reference data imports
+
+`docs/features/reference-data-imports.md` defines the imports, the reference data page, and the data sources page.
+
+An administrator uploads a file of a publisher. The application reads it with the parser for that file and replaces the tables of the dataset.
+
+* Only an administrator session reaches the reference data page and the routes below it. An anonymous request redirects to `/login`. An authenticated non-administrator receives HTTP 403.
+* The application must check the administrator session before it reads the body of an upload.
+* The application must write an upload to a file in the bind-mounted runtime data directory. It must not hold an upload in memory.
+* The application must store an upload only as it was sent. It must unpack a compressed file only while it reads the file, and must never store unpacked data.
+* The application must stop reading a file that unpacks to more than 300 MB.
+* The application must delete an upload when its import is confirmed, cancelled, or discarded.
+* An import must make no request to an outside service.
+* An import must replace the tables of a dataset, save the selections of its country mapping as alias entries, and add its entry to the import log in one transaction.
+* An import changes rows only. It must not create or change a table. Schema changes remain Alembic-only.
+* Each file format of a publisher has its own parser. A parser must not depend on another parser.
+* Parsing is blocking file work. It must run in a thread.
 
 ### Maps
 
@@ -473,12 +494,25 @@ The test suite must cover these cases:
 * A cross-site editor request that changes data is rejected.
 * The application does not forward its session cookie or its CSRF cookie to the editor.
 * An editor request receives HTTP 502 when the editor service does not answer.
-* A request body larger than 1 MB receives HTTP 413.
+* A request body larger than 1 MB receives HTTP 413 on every route except the upload route of the reference data imports.
 * The application ignores the `X-Forwarded-Host` header.
 * A map route rejects a request that does not come from a page of the application, and sends nothing to MapTiler for it.
 * The map-tile route answers HTTP 404 for a path that the maps do not need, and sends nothing to MapTiler for it.
 * The place search sends the API key to MapTiler. The key is not in the response to the browser or in the logs.
 * The place search answers HTTP 502 when MapTiler does not answer or answers with an error status.
+* Only an administrator session reaches the reference data page and the routes below it. An anonymous request redirects to `/login`, and a non-administrator receives HTTP 403.
+* A request to a reference data route that changes data is rejected without valid CSRF protection.
+* The upload route of the reference data imports accepts a body larger than 1 MB, and answers HTTP 413 for a body larger than 100 MB.
+* An upload from a user who is not an administrator is rejected before the application reads its body.
+* Each parser reads a file in the format of its publisher and gives the expected rows.
+* Each parser rejects a file that lacks a sheet or a column that it needs, and a file for a different indicator.
+* An import of a file that unpacks to more than 300 MB stops, and no unpacked data is on disk during or after an import.
+* An import changes no table before the administrator confirms it.
+* A confirmed import replaces all rows of each table of its dataset and adds one entry to the import log. A failed import changes no table.
+* An unmatched identifier stops an import until the administrator maps it. A confirmed import saves the selection as an alias entry, which applies to the next import. A cancelled import saves no alias entry.
+* An upload that is cancelled, confirmed, or older than 24 hours is deleted.
+* The data sources page shows the release of the latest import of each dataset.
+* The reference data page and the data sources page show their text in English and in Spanish.
 
 Run all tests and checks through Docker Compose. The suite must run from a clean checkout without host dependencies.
 
@@ -514,7 +548,7 @@ The financial model has no reference results. The model scenario tests show that
 * Use Playwright web-first assertions and observable response or UI conditions.
 * Run Chromium on every change and Firefox in CI. WebKit may run as a scheduled compatibility check.
 * Retain traces, screenshots, and the HTML report for failed CI tests.
-* Browser tests must cover the anonymous SPA workflow, the unlinked sign-in route, sign-in, sign-out, failed and inactive sign-in, password recovery, Swagger and OpenAPI authorization, bearer-token enforcement, CSRF rejection, API enablement and revocation, role-based controls, administrator lifecycle operations, the administrator database editor, the zoom buttons of the maps, and the place search.
+* Browser tests must cover the anonymous SPA workflow, the unlinked sign-in route, sign-in, sign-out, failed and inactive sign-in, password recovery, Swagger and OpenAPI authorization, bearer-token enforcement, CSRF rejection, API enablement and revocation, role-based controls, administrator lifecycle operations, the administrator database editor, the zoom buttons of the maps, the place search, a reference data import, and the data sources page.
 
 ## Prohibited patterns
 
@@ -537,3 +571,5 @@ The financial model has no reference results. The model scenario tests show that
 * Manual container changes that are absent from the repository.
 * A published port on the `sqlite-web` service.
 * A route to the database editor that does not pass through the application.
+* Unpacked data of an uploaded file on disk.
+* A reference data import that makes a request to an outside service.

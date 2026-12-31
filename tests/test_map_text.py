@@ -35,7 +35,7 @@ def test_map_text_upgrade(tmp_path, monkeypatch, custom):
             expected[0] = ("map_zoom_in", "Custom", "Personalizado")
             db.execute("INSERT INTO text (element, en, es) VALUES (?, ?, ?)", expected[0])
 
-    command.upgrade(config, "head")
+    command.upgrade(config, "20261231_0003")
     with sqlite3.connect(path) as db:
         assert db.execute(query).fetchall() == sorted(original + expected)
     command.downgrade(config, "20260904_0002")

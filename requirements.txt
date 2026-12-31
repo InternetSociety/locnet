@@ -1,4 +1,4 @@
-fastapi[standard]>=0.119,<1.0
+fastapi[standard]>=0.121,<1.0
 Markdown>=3.7,<4.0
 pandas>=2.3.3,<3.0
 pydantic>=2.12,<3.0
@@ -13,3 +13,4 @@ alembic>=1.16,<2.0
 email-validator>=2.2,<3.0
 python-jose[cryptography]>=3.5,<4.0
 pwdlib[argon2,bcrypt]>=0.3,<1.0
+openpyxl>=3.1.5,<4

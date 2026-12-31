@@ -8,14 +8,19 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database import get_database_session
+from app.database_bootstrap import runtime_database_path
 from app.models import User
 from app.repositories import DataRepository, UserRepository
+from app.repositories.reference_data import ReferenceRepository
 from app.services import SessionTokenService, UserService
 from app.services.email import (
     DisabledPasswordResetSender,
     PasswordResetSender,
     SmtpPasswordResetSender,
 )
+from app.services.reference_data import get_site_text_by_language
+from app.services.reference_imports import ReferenceImportService
+from app.services.reference_uploads import UploadStore
 from app.services.users import InvalidCredentials
 
 DatabaseSession = Annotated[AsyncSession, Depends(get_database_session)]
@@ -140,3 +145,42 @@ def _api_unauthorized() -> HTTPException:
         status_code=status.HTTP_401_UNAUTHORIZED,
         headers={"WWW-Authenticate": "Bearer"},
     )
+
+
+def get_upload_store() -> UploadStore:
+    return UploadStore(runtime_database_path(settings.database_url).parent)
+
+
+def get_reference_service(
+    session: DatabaseSession, uploads: UploadStore = Depends(get_upload_store)
+) -> ReferenceImportService:
+    return ReferenceImportService(ReferenceRepository(session), uploads)
+
+
+ReferenceService = Annotated[ReferenceImportService, Depends(get_reference_service)]
+
+
+def language(lang: str = "en") -> str:
+    return "es" if lang == "es" else "en"
+
+
+Lang = Annotated[str, Depends(language)]
+
+
+async def reference_navigation(
+    request: Request, current: CurrentSessionUser, repo: DataRepositoryDependency, lang: Lang
+) -> None:
+    if current and current.is_admin:
+        request.state.nav_title = (await get_site_text_by_language(repo, lang))["refdata_title"]
+        request.state.nav_lang = lang
+
+
+# A redirect must not report success before SQLite commits the replacement.
+def get_confirmation_service(
+    session: Annotated[AsyncSession, Depends(get_database_session, scope="function")],
+    uploads: UploadStore = Depends(get_upload_store),
+) -> ReferenceImportService:
+    return get_reference_service(session, uploads)
+
+
+ConfirmationService = Annotated[ReferenceImportService, Depends(get_confirmation_service)]

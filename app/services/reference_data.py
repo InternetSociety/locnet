@@ -308,226 +308,74 @@ async def get_site_text_by_language(repository: DataRepository, lang: str):
     return result
 
 
-async def get_non_users(repository: DataRepository, iso_3):
-    # Checks population distribution data to determine the percent of the population younger
-    # than ten years or older than eighty years so we can exclude them from the population
-    # of potential network users.
-    query_name = "get_non_users"
-    age_cats = [7, 71, 61, 65, 74, 70, 59]
-    sql_query = (
-        (
-            f"\n    SELECT Location, SUM(CASE WHEN AgeId IN ({', '.join(map(str, age_cats))}) "
-            "THEN Value ELSE 0 END) * 100.0 / SUM(Value) AS non_users\n"
-            "    FROM unpop_2024\n"
-            "    WHERE iso_3 = :iso_3\n"
-            "    GROUP BY Location\n    "
-        )
-        .replace("\n", " ")
-        .strip()
-    )
-
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the first non_users field
-        if data and data[0].get("non_users") is not None:
-            return round(data[0]["non_users"], 1), False  # Return only the non_users percentage
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return 10, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+def default_value(table: str, value: float | None, gdp: float | None = None) -> tuple[float, bool]:
+    """Convert publisher units to the value and missing flag used by the form."""
+    if table == "wb_power_install":
+        multiplier = 285.3 if value is None else round(value, 1)
+        income, missing = default_value("wb_gdp_cap", gdp)
+        return int(income * (multiplier / 300)), value is None or missing
+    if value is None:
+        return {
+            "unpop": 10,
+            "un_hh_size": 1,
+            "wb_gdp_cap": 10000,
+            "imf_inf": 10,
+            "ilo_labour_share": 50,
+            "damodaran_corp_tax": 0,
+            "wb_pop_growth": 0.1,
+            "wb_power_price": 2,
+        }[table], True
+    if table == "damodaran_corp_tax":
+        return round(value * 100, 2), False
+    if table == "wb_power_price":
+        value /= 100
+    return round(value, 2 if table == "imf_inf" else 1), False
 
 
-async def get_hh_size(repository: DataRepository, iso_code):
-    query_name = "get_hh_size"
-    iso_code = int(iso_code)
-    sql_query = """
-    SELECT avg_size FROM un_hh_size WHERE iso_code = :iso_code
-    AND ref_date = (SELECT MAX(ref_date) FROM un_hh_size WHERE iso_code = :iso_code)
-    """.replace("\n", " ").strip()
-
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_code": iso_code})
-        # Ensure data is not empty and extract the first non_users field
-        logging.info(data)
-        if data and data[0].get("avg_size") is not None:
-            return round(data[0]["avg_size"], 1), False  # Return only the avg hh size
-        else:
-            logging.error(f"No data found for {query_name} with iso code: {iso_code}")
-            return 1, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+async def _country_default(
+    repository: DataRepository, table: str, iso_3: str
+) -> tuple[float, bool]:
+    values = await repository.reference_values(table, iso_3)
+    gdp = None
+    if table == "wb_power_install":
+        gdp = (await repository.reference_values("wb_gdp_cap", iso_3)).get(iso_3)
+    return default_value(table, values.get(iso_3), gdp)
 
 
-async def get_gdp_cap(repository: DataRepository, iso_3):
-    query_name = "get_gdp_cap"
-    sql_query = (
-        "\n    SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS gdp_per_cap "
-        "FROM wb_gdp_cap WHERE iso_3 = :iso_3\n    "
-    )
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the first non_users field
-        logging.info(data)
-        if data and data[0].get("gdp_per_cap") is not None:
-            theData = round(data[0]["gdp_per_cap"], 1)  # Return only the gdp per capita
-            return theData, False
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return 10000, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+async def get_non_users(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "unpop", iso_3)
 
 
-async def get_inflation(repository: DataRepository, iso_3):
-    query_name = "get_inflation"
-    sql_query = (
-        "\n    SELECT country, COALESCE(cy2024, cy2023, cy2022, cy2021, cy2020, cy2019) "
-        "AS inflation FROM imf_inf_2024 WHERE iso_3 = :iso_3\n    "
-    )
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the first non_users field
-        logging.info(data)
-        if data and data[0].get("inflation") is not None:
-            theData = round(data[0]["inflation"], 2)  # Return only the Inflation
-            return theData, False
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return 10, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+async def get_hh_size(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "un_hh_size", iso_3)
 
 
-async def get_labour_share(repository: DataRepository, iso_code):
-    query_name = "get_labour_share"
-    sql_query = """
-    SELECT cy2024 as labour_share_pct from undesa_labour_share_gdp where GeoAreaCode = :iso_code
-    """
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_code": iso_code})
-        # Ensure data is not empty and extract the first non_users field
-        logging.info(data)
-        if data and data[0].get("labour_share_pct") is not None:
-            theData = round(data[0]["labour_share_pct"], 1)  # Return only the Labour Share
-            return theData, False
-        else:
-            logging.error(f"No data found for {query_name} with iso_code: {iso_code}")
-            return 50, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+async def get_gdp_cap(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "wb_gdp_cap", iso_3)
 
 
-async def get_corp_tax(repository: DataRepository, iso_3):
-    query_name = "get_corp_tax"
-    sql_query = "SELECT corp_tax_rate FROM damodaran_risk WHERE iso_3 = :iso_3"
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the corp_tax_rate field
-        logging.info(data)
-        if data and data[0].get("corp_tax_rate") is not None:
-            theData = round(data[0]["corp_tax_rate"], 2)  # Return only the corp tax rate
-            return theData, False
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return 0, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+async def get_inflation(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "imf_inf", iso_3)
 
 
-async def get_pop_growth_rate(repository: DataRepository, iso_3):
-    query_name = "get_pop_growth_rate"
-    sql_query = (
-        "\n    SELECT country, COALESCE(cy2023, cy2022, cy2021, cy2020) AS pop_growth_rate "
-        "FROM wb_pop_growth WHERE iso_3 = :iso_3\n    "
-    )
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the first non_users field
-        logging.info(data)
-        if data and data[0].get("pop_growth_rate") is not None:
-            theData = round(data[0]["pop_growth_rate"], 1)  # Return only the pop growth rate
-            return theData, False
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-            return 0.1, True
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
+async def get_labour_share(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "ilo_labour_share", iso_3)
 
 
-async def get_power_price(repository: DataRepository, iso_3):
-    query_name = "get_power_price"
-    sql_query = (
-        "\n    SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014) "
-        "AS power_price FROM wb_power_price WHERE iso_3 = :iso_3\n    "
-    )
-    theData = 2  # Default to 2 dollars per kwh
-    no_default = True
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the first non_users field
-        if data and data[0].get("power_price") is not None:
-            theData = round(
-                (data[0]["power_price"]) / 100, 1
-            )  # Return only the power price in dollars
-            no_default = False
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
-
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
-
-    return theData, no_default
+async def get_corp_tax(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "damodaran_corp_tax", iso_3)
 
 
-async def get_power_install(repository: DataRepository, iso_3):
-    # Return a likely power installation cost based on WB.DB.45 and GDP per Capita
-    query_name = "get_power_install"
-    sql_query = (
-        "\n    SELECT country, COALESCE(cy2019, cy2018, cy2017, cy2016, cy2015, cy2014, "
-        "cy2013, cy2012, cy2011, cy2010, cy2009) AS power_install "
-        "FROM wb_power_install WHERE iso_3 = :iso_3\n    "
-    )
-    theData = (
-        285.3  # Default value based on median of WB data available for power installation cost
-    )
-    no_default = True
-    # Fetch Data
-    try:
-        data = await repository.fetch_all(sql_query, {"iso_3": iso_3})
-        # Ensure data is not empty and extract the first non_users field
-        logging.info(data)
-        if data and data[0].get("power_install") is not None:
-            theData = round(data[0]["power_install"], 1)  # Return only the power install multiplier
-            no_default = False
-        else:
-            logging.error(f"No data found for {query_name} with iso_3: {iso_3}")
+async def get_pop_growth_rate(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "wb_pop_growth", iso_3)
 
-    except Exception as e:
-        raise Exception(f"Failed to load {query_name} data: {str(e)}") from e
 
-    multiplier = theData / 300  # Assume it's a third of the cost of a warehouse installation
-    logging.info(f"multiplier is {multiplier}")
-    gdp_cap, gdp_no_default = await get_gdp_cap(repository, iso_3)
-    logging.info(f"gdp_cap is {gdp_cap}")
-    install_cost = gdp_cap * multiplier
-    logging.info(f"install_cost is {install_cost}")
-    return int(install_cost), (no_default or gdp_no_default)
+async def get_power_price(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "wb_power_price", iso_3)
+
+
+async def get_power_install(repository: DataRepository, iso_3: str) -> tuple[float, bool]:
+    return await _country_default(repository, "wb_power_install", iso_3)
 
 
 async def get_technologies(repository: DataRepository):
@@ -652,7 +500,7 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
     defaults_data = await get_defaults(repository)
 
     # Calculate the new updated values with country specific data
-    hh_size, hh_size_no_default = await get_hh_size(repository, iso_code)
+    hh_size, hh_size_no_default = await get_hh_size(repository, iso_3)
     non_users_pct, non_users_pct_no_default = await get_non_users(repository, iso_3)
     non_users_pct = round(non_users_pct, 2)
     non_users = round((non_users_pct / 100 * hh_size), 1)
@@ -663,7 +511,7 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
     pop_growth_rate, pop_growth_rate_no_default = await get_pop_growth_rate(repository, iso_3)
     power_price, power_price_no_default = await get_power_price(repository, iso_3)
     power_install, power_install_no_default = await get_power_install(repository, iso_3)
-    labour_share, labour_share_no_default = await get_labour_share(repository, iso_code)
+    labour_share, labour_share_no_default = await get_labour_share(repository, iso_3)
     labour_share_pct = labour_share / 100
     hh_income_week = round((gdp_cap * labour_share_pct * hh_size) / 52, 1)
     hh_income_week_no_default = (
@@ -675,8 +523,7 @@ async def calculate_characteristics(repository: DataRepository, iso_3: str):
     paf_usd_hour = round(hh_income_week * (paf_facilities_charge / 100), 1)
     paf_usd_hour_no_default = hh_income_week_no_default
     inflation, inflation_no_default = await get_inflation(repository, iso_3)
-    corp_tax_raw, corp_tax_no_default = await get_corp_tax(repository, iso_3)
-    corp_tax = corp_tax_raw * 100
+    corp_tax, corp_tax_no_default = await get_corp_tax(repository, iso_3)
     logging.info("Default characteristics calculations complete")
 
     # Map of variables to their new values and noDefault status

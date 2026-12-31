@@ -39,6 +39,35 @@ class DataRepository:
         result = await self.session.execute(text(sql_query), parameters or {})
         return [dict(row) for row in result.mappings().all()]
 
+    async def reference_values(self, table: str, iso_3: str | None = None) -> dict[str, float]:
+        where = "WHERE iso_3=:code" if iso_3 else ""
+        if table == "unpop":
+            sql = f"""SELECT iso_3, SUM(CASE WHEN age_start < 10 OR age_start >= 80
+                THEN people ELSE 0 END)*100.0/SUM(people) AS value FROM unpop {where}
+                GROUP BY iso_3"""
+        elif table == "damodaran_corp_tax":
+            sql = f"SELECT iso_3,corp_tax_rate AS value FROM damodaran_corp_tax {where}"
+        else:
+            if table == "un_hh_size":
+                column, order = "avg_size", "ref_date DESC,id"
+            elif table in (
+                "wb_gdp_cap",
+                "wb_pop_growth",
+                "imf_inf",
+                "wb_power_price",
+                "wb_power_install",
+                "ilo_labour_share",
+            ):
+                column, order = "value", "year DESC"
+            else:
+                raise ValueError("Unknown reference table")
+            sql = f"""SELECT iso_3,value FROM (
+                SELECT iso_3,{column} AS value,
+                row_number() OVER (PARTITION BY iso_3 ORDER BY {order}) AS position
+                FROM {table} {where}) WHERE position=1"""
+        rows = await self.fetch_all(sql, {"code": iso_3})
+        return {r["iso_3"]: r["value"] for r in rows if r["value"] is not None}
+
     async def network_types_for_family(self, family: str) -> set[str]:
         result = await self.session.scalars(
             text("SELECT network_type FROM technology WHERE technology = :family"),

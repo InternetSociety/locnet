@@ -11,3 +11,4 @@ types-pyasn1==0.6.0.20261226
 types-python-jose==3.5.0.20260408
 types-Markdown==3.11.5.20261229
 types-requests==2.33.0.20261030
+types-openpyxl==3.1.5.20261230

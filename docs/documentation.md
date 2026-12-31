@@ -118,18 +118,13 @@ Country selection populates a number of default variables into the model based o
 ![qsg_select_country.png](images/qsg_select_country.png)
 
 ##### 20.3.0.1 Default Variable Sources
-In all cases where data is present in the recent past, a value is drawn from the most recent year available in the data sets below. This means that, for example, if 2021 is the latest population data available for a country in the 2024 data set, the 2021 data will be used. Data sources used include:
+For country defaults and the releases in use, see [DATA_SOURCES].
 
-- Corporate Tax Rates: Aswath Damodaran Country Default Spreads and Risk Premiums 2025
-- GDP Per Capita: World Bank 2023
-- Household Size: United Nations Department of Economic and Social Affairs 2022
-- Inflation: International Monetary Fund 2024 via World Bank
+The model uses three additional sources for each location.
+
 - Location-specific Population: Worldpop v2 2025a
 - Location-specific Terrain: Copernicus GLO-30 DSM
 - Location-specific Vegetation: ESA Worldcover
-- Population Data: United Nations World Population Prospects 2024
-- Population Growth Data:  World Bank 2023
-- Power Pricing: World Bank Doing Business 2019
 
 #### 2.3.1 Community Characteristics
 Values for the Community characteristics parameters are shown below. The parameters have basic default values set, so if the model user is in doubt, the value can be left as-is. Model users can the expected population growth rate and the weekly household income.
